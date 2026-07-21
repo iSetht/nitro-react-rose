@@ -9,6 +9,7 @@ import { useInventoryUnseenTracker } from './useInventoryUnseenTracker';
 const useInventoryBadgesState = () =>
 {
     const [ needsUpdate, setNeedsUpdate ] = useState(true);
+    const [ isLoading, setIsLoading ] = useState(true);
     const [ badgeCodes, setBadgeCodes ] = useState<string[]>([]);
     const [ badgeIds, setBadgeIds ] = useState<Map<string, number>>(new Map<string, number>());
     const [ activeBadgeCodes, setActiveBadgeCodes ] = useState<string[]>([]);
@@ -84,6 +85,7 @@ const useInventoryBadgesState = () =>
 
         setActiveBadgeCodes(parser.getActiveBadgeCodes());
         setBadgeCodes(prev => [ ...prev, ...badgesToAdd ]);
+        setIsLoading(false);
     });
 
     useMessageEvent<BadgeReceivedEvent>(BadgeReceivedEvent, event =>
@@ -141,12 +143,13 @@ const useInventoryBadgesState = () =>
     {
         if(!isVisible || !needsUpdate) return;
 
+        setIsLoading(true);
         SendMessageComposer(new RequestBadgesComposer());
 
         setNeedsUpdate(false);
     }, [ isVisible, needsUpdate ]);
 
-    return { badgeCodes, activeBadgeCodes, selectedBadgeCode, setSelectedBadgeCode, isWearingBadge, canWearBadges, toggleBadge, getBadgeId, activate, deactivate };
+    return { isLoading, badgeCodes, activeBadgeCodes, selectedBadgeCode, setSelectedBadgeCode, isWearingBadge, canWearBadges, toggleBadge, getBadgeId, activate, deactivate };
 }
 
 export const useInventoryBadges = () => useBetween(useInventoryBadgesState);

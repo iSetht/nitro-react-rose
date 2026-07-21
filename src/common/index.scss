@@ -260,23 +260,36 @@
         position: absolute;
         pointer-events: none;
         user-select: none;
-        width: 210px;
-        border-radius: $border-radius;
-        background: $white;
-        left: -220px;
+        box-sizing: border-box;
+        width: 263px;
+        min-height: 25px;
+        left: -270px;
         z-index: 100;
 
-        &:before {
+        > .habbo-nine-slice-canvas {
             position: absolute;
-            content: ' ';
-            width: 0;
-            height: 0;
-            border-left: 10px solid $white;
-            border-bottom: 10px solid transparent;
-            border-top: 10px solid transparent;
-            top: 10px;
-            right: -10px;
+            z-index: 0;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
         }
+
+        > .habbo-nine-slice-content {
+            display: flex;
+            position: relative;
+            z-index: 1;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 3px;
+            box-sizing: border-box;
+            width: 263px;
+            min-height: 25px;
+            padding: 6px 5px 6px 8px;
+        }
+
+        canvas { display: block; max-width: none; image-rendering: pixelated; }
+        .badge-information-title { flex: 0 0 auto; }
     }
 }
 

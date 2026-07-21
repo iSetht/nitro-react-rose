@@ -1,4 +1,4 @@
-import { BuildersClubFurniCountMessageEvent, BuildersClubPlaceRoomItemMessageComposer, BuildersClubPlaceWallItemMessageComposer, BuildersClubQueryFurniCountMessageComposer, BuildersClubSubscriptionStatusMessageEvent, CatalogPageMessageEvent, CatalogPagesListEvent, CatalogPublishedMessageEvent, ClubGiftInfoEvent, FrontPageItem, FurniturePlaceComposer, FurniturePlacePaintComposer, GetCatalogIndexComposer, GetCatalogPageComposer, GetClubGiftInfo, GetGiftWrappingConfigurationComposer, GetTickerTime, GiftWrappingConfigurationEvent, GuildMembershipsMessageEvent, HabboClubOffersMessageEvent, LegacyDataType, LimitedEditionSoldOutEvent, MarketplaceMakeOfferResult, NodeData, ProductOfferEvent, PurchaseErrorMessageEvent, PurchaseFromCatalogComposer, PurchaseNotAllowedMessageEvent, PurchaseOKMessageEvent, RoomControllerLevel, RoomEngineObjectPlacedEvent, RoomObjectCategory, RoomObjectPlacementSource, RoomObjectType, RoomObjectVariable, RoomPreviewer, SellablePetPalettesMessageEvent, Vector3d } from '@nitrots/nitro-renderer';
+import { BuildersClubFurniCountMessageEvent, BuildersClubPlaceRoomItemMessageComposer, BuildersClubPlaceWallItemMessageComposer, BuildersClubQueryFurniCountMessageComposer, BuildersClubSubscriptionStatusMessageEvent, BundleDiscountRuleset, BundleDiscountRulesetMessageEvent, CatalogPageMessageEvent, CatalogPagesListEvent, CatalogPublishedMessageEvent, ClubGiftInfoEvent, FrontPageItem, FurniturePlaceComposer, FurniturePlacePaintComposer, GetBundleDiscountRulesetComposer, GetCatalogIndexComposer, GetCatalogPageComposer, GetClubGiftInfo, GetGiftWrappingConfigurationComposer, GetTickerTime, GiftWrappingConfigurationEvent, GuildMembershipsMessageEvent, HabboClubOffersMessageEvent, LegacyDataType, LimitedEditionSoldOutEvent, MarketplaceMakeOfferResult, NodeData, ProductOfferEvent, PurchaseErrorMessageEvent, PurchaseFromCatalogComposer, PurchaseNotAllowedMessageEvent, PurchaseOKMessageEvent, RoomControllerLevel, RoomEngineObjectPlacedEvent, RoomObjectCategory, RoomObjectPlacementSource, RoomObjectType, RoomObjectVariable, RoomPreviewer, SellablePetPalettesMessageEvent, Vector3d } from '@nitrots/nitro-renderer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBetween } from 'use-between';
 import { BuilderFurniPlaceableStatus, CatalogNode, CatalogPage, CatalogPetPalette, CatalogType, CreateLinkEvent, DispatchUiEvent, FurniCategory, GetFurnitureData, GetProductDataForLocalization, GetRoomEngine, GetRoomSession, GiftWrappingConfiguration, ICatalogNode, ICatalogOptions, ICatalogPage, IPageLocalization, IProduct, IPurchasableOffer, IPurchaseOptions, LocalizeText, NotificationAlertType, Offer, PageLocalization, PlacedObjectPurchaseData, PlaySound, Product, ProductTypeEnum, RequestedPage, SearchResult, SendMessageComposer, SoundNames } from '../../api';
@@ -29,6 +29,7 @@ const useCatalogState = () =>
     const [ navigationHidden, setNavigationHidden ] = useState(false);
     const [ purchaseOptions, setPurchaseOptions ] = useState<IPurchaseOptions>({ quantity: 1, extraData: null, extraParamRequired: false, previewStuffData: null });
     const [ catalogOptions, setCatalogOptions ] = useState<ICatalogOptions>({});
+    const [ bundleDiscountRuleset, setBundleDiscountRuleset ] = useState<BundleDiscountRuleset>(null);
     const [ objectMoverRequested, setObjectMoverRequested ] = useState(false);
     const [ catalogPlaceMultipleObjects, setCatalogPlaceMultipleObjects ] = useCatalogPlaceMultipleItems();
     const [ catalogSkipPurchaseConfirmation, setCatalogSkipPurchaseConfirmation ] = useCatalogSkipPurchaseConfirmation();
@@ -56,6 +57,22 @@ const useCatalogState = () =>
         setFrontPageItems([]);
         setIsVisible(false);
     }, []);
+
+    const setCatalogType = useCallback((type: string) =>
+    {
+        if(type === currentType) return;
+
+        setCurrentType(type);
+        setPageId(-1);
+        setPreviousPageId(-1);
+        setRootNode(null);
+        setOffersToNodes(null);
+        setCurrentPage(null);
+        setCurrentOffer(null);
+        setActiveNodes([]);
+        setSearchResult(null);
+        setFrontPageItems([]);
+    }, [ currentType ]);
 
     const getBuilderFurniPlaceableStatus = useCallback((offer: IPurchasableOffer) =>
     {
@@ -275,8 +292,10 @@ const useCatalogState = () =>
     const showCatalogPage = useCallback((pageId: number, layoutCode: string, localization: IPageLocalization, offers: IPurchasableOffer[], offerId: number, acceptSeasonCurrencyAsCredits: boolean) =>
     {
         const catalogPage = (new CatalogPage(pageId, layoutCode, localization, offers, acceptSeasonCurrencyAsCredits) as ICatalogPage);
+        let selectedOffer: IPurchasableOffer = null;
 
         setCurrentPage(catalogPage);
+        setCurrentOffer(null);
         setPreviousPageId(prevValue => ((pageId !== -1) ? pageId : prevValue));
         setNavigationHidden(false);
 
@@ -286,30 +305,41 @@ const useCatalogState = () =>
             {
                 if(offer.offerId !== offerId) continue;
 
-                setCurrentOffer(offer)
+                selectedOffer = offer;
 
                 break;
             }
         }
+
+        if(selectedOffer) setCurrentOffer(selectedOffer);
     }, []);
 
     const activateNode = useCallback((targetNode: ICatalogNode, offerId: number = -1) =>
     {
         cancelObjectMover();
 
-        if(targetNode.parent.pageName === 'root')
+        if(targetNode.parent?.pageName === 'root')
         {
-            if(targetNode.children.length)
+            const getPathToNodeWithLayout = (node: ICatalogNode): ICatalogNode[] =>
             {
-                for(const child of targetNode.children)
+                for(const child of node.children)
                 {
                     if(!child.isVisible) continue;
+                    if(child.pageId > -1) return [ child ];
 
-                    targetNode = child;
+                    if(child.isBranch)
+                    {
+                        const path = getPathToNodeWithLayout(child);
 
-                    break;
+                        if(path.length) return [ child, ...path ];
+                    }
                 }
-            }
+
+                return [];
+            };
+            const path = getPathToNodeWithLayout(targetNode);
+
+            if(path.length) targetNode = path[path.length - 1];
         }
 
         const nodes: ICatalogNode[] = [];
@@ -334,18 +364,16 @@ const useCatalogState = () =>
             {
                 existing.deactivate();
 
-                if(nodes.indexOf(existing) === -1) existing.close();
+                if(existing.depth >= targetNode.depth || nodes.indexOf(existing) === -1) existing.close();
             }
 
-            for(const n of nodes)
+            for(const n of nodes.slice(0, -1))
             {
-                n.activate();
-
-                if(n.parent) n.open();
-
-                if((n === targetNode.parent) && n.children.length) n.open();
+                n.deactivate();
+                n.open();
             }
 
+            targetNode.activate();
             if(isActive && isOpen) targetNode.close();
             else targetNode.open();
 
@@ -419,6 +447,9 @@ const useCatalogState = () =>
     useMessageEvent<CatalogPagesListEvent>(CatalogPagesListEvent, event =>
     {
         const parser = event.getParser();
+
+        if(parser.catalogType !== currentType) return;
+
         const offers: Map<number, ICatalogNode[]> = new Map();
 
         const getCatalogNode = (node: NodeData, depth: number, parent: ICatalogNode) =>
@@ -471,12 +502,16 @@ const useCatalogState = () =>
 
         if(parser.frontPageItems && parser.frontPageItems.length) setFrontPageItems(parser.frontPageItems);
 
-        setIsBusy(false);
-
         if(pageId === parser.pageId)
         {
+            setIsBusy(false);
             showCatalogPage(parser.pageId, parser.layoutCode, new PageLocalization(parser.localization.images.concat(), parser.localization.texts.concat()), purchasableOffers, parser.offerId, parser.acceptSeasonCurrencyAsCredits);
         }
+    });
+
+    useMessageEvent<BundleDiscountRulesetMessageEvent>(BundleDiscountRulesetMessageEvent, event =>
+    {
+        setBundleDiscountRuleset(event.getParser().bundleDiscountRuleset);
     });
 
     useMessageEvent<PurchaseOKMessageEvent>(PurchaseOKMessageEvent, event =>
@@ -895,6 +930,7 @@ const useCatalogState = () =>
     useEffect(() =>
     {
         setRoomPreviewer(new RoomPreviewer(GetRoomEngine(), ++RoomPreviewer.PREVIEW_COUNTER));
+        SendMessageComposer(new GetBundleDiscountRulesetComposer());
 
         return () =>
         {
@@ -907,7 +943,7 @@ const useCatalogState = () =>
         }
     }, []);
 
-    return { isVisible, setIsVisible, isBusy, pageId, previousPageId, currentType, rootNode, offersToNodes, currentPage, setCurrentPage, currentOffer, setCurrentOffer, activeNodes, searchResult, setSearchResult, frontPageItems, roomPreviewer, navigationHidden, setNavigationHidden, purchaseOptions, setPurchaseOptions, catalogOptions, setCatalogOptions, getNodeById, getNodeByName, activateNode, openPageById, openPageByName, openPageByOfferId, requestOfferToMover };
+    return { isVisible, setIsVisible, isBusy, pageId, previousPageId, currentType, setCatalogType, rootNode, offersToNodes, currentPage, setCurrentPage, currentOffer, setCurrentOffer, activeNodes, searchResult, setSearchResult, frontPageItems, roomPreviewer, navigationHidden, setNavigationHidden, purchaseOptions, setPurchaseOptions, catalogOptions, setCatalogOptions, bundleDiscountRuleset, getNodeById, getNodeByName, activateNode, loadCatalogPage, showCatalogPage, openPageById, openPageByName, openPageByOfferId, requestOfferToMover };
 }
 
 export const useCatalog = () => useBetween(useCatalogState);

@@ -1,6 +1,11 @@
 import { RoomChatSettings, RoomObjectCategory } from '@nitrots/nitro-renderer';
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { ChatBubbleMessage, GetRoomEngine } from '../../../../api';
+import { useSessionInfo } from '../../../../hooks';
+import { TruffleChatText } from '../../../../truffle';
+
+const WHITE_TEXT_BUBBLES = new Set([ 2, 8, 10, 14, 15, 24, 25, 27, 31 ]);
+const HIDDEN_USERNAME_BUBBLES = new Set([ 1, 34 ]);
 
 interface ChatWidgetMessageViewProps
 {
@@ -15,6 +20,8 @@ export const ChatWidgetMessageView: FC<ChatWidgetMessageViewProps> = props =>
     const [ isVisible, setIsVisible ] = useState(false);
     const [ isReady, setIsReady ] = useState<boolean>(false);
     const elementRef = useRef<HTMLDivElement>();
+    const { chatFontSizeMode = 0 } = useSessionInfo();
+    const chatFontSizeScale = [ 1, 1.15, 1.3, 1.5, 1.75 ][chatFontSizeMode] || 1;
 
     const getBubbleWidth = useMemo(() =>
     {
@@ -23,11 +30,37 @@ export const ChatWidgetMessageView: FC<ChatWidgetMessageViewProps> = props =>
             case RoomChatSettings.CHAT_BUBBLE_WIDTH_NORMAL:
                 return 350;
             case RoomChatSettings.CHAT_BUBBLE_WIDTH_THIN:
-                return 240;
+                return 230;
             case RoomChatSettings.CHAT_BUBBLE_WIDTH_WIDE:
-                return 2000;
+                return 900;
         }
     }, [ bubbleWidth ]);
+    const truffleStyles = useMemo(() =>
+    {
+        let nameStyle = 'u_chat_name';
+        let messageStyle = 'u_chat_speak';
+
+        switch(chat.type)
+        {
+            case 1:
+                nameStyle = 'u_chat_name_whisper';
+                messageStyle = 'u_chat_whisper';
+                break;
+            case 2:
+                messageStyle = 'u_chat_shout';
+                break;
+        }
+
+        // Sulake PooledChatBubble.createScaledTextFormat() changes the actual
+        // TextFormat size; it never display-scales the rendered bitmap.
+        const scaledFormat = (styleName: string) => ({ styleName, size: 12 * chatFontSizeScale, fidelity: 'auto' as const });
+
+        return { name: scaledFormat(nameStyle), message: scaledFormat(messageStyle) };
+    }, [ chat.type, chatFontSizeScale ]);
+    const bubbleTextColor = (chat.styleId === 26) ? 0xC59432 : (WHITE_TEXT_BUBBLES.has(chat.styleId) ? 0xFFFFFF : 0x000000);
+    const messageColor = ((chat.type === 1) && (bubbleTextColor === 0x000000)) ? 0x595959 : bubbleTextColor;
+    const contentWidth = Math.max(1, getBubbleWidth - 40);
+    const username = HIDDEN_USERNAME_BUBBLES.has(chat.styleId) ? '' : chat.username;
 
     useEffect(() =>
     {
@@ -85,8 +118,15 @@ export const ChatWidgetMessageView: FC<ChatWidgetMessageViewProps> = props =>
                         <div className="user-image" style={ { backgroundImage: `url(${ chat.imageUrl })` } } /> }
                 </div>
                 <div className="chat-content">
-                    <b className="username mr-1" dangerouslySetInnerHTML={ { __html: `${ chat.username }: ` } } />
-                    <span className="message" dangerouslySetInnerHTML={ { __html: `${ chat.formattedText }` } } />
+                    <TruffleChatText
+                        username={ username }
+                        text={ chat.text }
+                        nameStyle={ truffleStyles.name }
+                        messageStyle={ truffleStyles.message }
+                        maxWidth={ contentWidth }
+                        nameColor={ bubbleTextColor }
+                        messageColor={ messageColor }
+                    />
                 </div>
                 <div className="pointer" />
             </div>

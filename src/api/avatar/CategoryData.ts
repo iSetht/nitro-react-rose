@@ -9,6 +9,7 @@ export class CategoryData
     private _palettes: AvatarEditorGridColorItem[][];
     private _selectedPartIndex: number = -1;
     private _paletteIndexes: number[];
+    private _partColorUpdateRevision: number = 0;
 
     constructor(name: string, partItems: AvatarEditorGridPartItem[], colorItems: AvatarEditorGridColorItem[][])
     {
@@ -67,6 +68,7 @@ export class CategoryData
 
         this._selectedPartIndex = -1;
         this._paletteIndexes = null;
+        this._partColorUpdateRevision++;
     }
 
     public selectPartId(partId: number): void
@@ -190,7 +192,7 @@ export class CategoryData
 
         colorItem.isSelected = true;
 
-        this.updatePartColors();
+        this.updatePartColors(true);
 
         return colorItem;
     }
@@ -327,14 +329,44 @@ export class CategoryData
         return this._parts[this._selectedPartIndex] as AvatarEditorGridPartItem;
     }
 
-    private updatePartColors(): void
+    private updatePartColors(deferred: boolean = false): void
     {
         const partColors = this.getSelectedColors();
+        const parts = this._parts ? [ ...this._parts ] : [];
+        const revision = ++this._partColorUpdateRevision;
 
-        for(const partItem of this._parts)
+        if(!deferred || (typeof window === 'undefined'))
         {
-            if(partItem) partItem.partColors = partColors;
+            for(const partItem of parts)
+            {
+                if(partItem) partItem.partColors = partColors;
+            }
+
+            return;
         }
+
+        let index = 0;
+        const updateBatch = () =>
+        {
+            if((revision !== this._partColorUpdateRevision) || !this._parts) return;
+
+            const deadline = performance.now() + 6;
+
+            do
+            {
+                const partItem = parts[index++];
+
+                if(partItem) partItem.partColors = partColors;
+            }
+            while((index < parts.length) && (performance.now() < deadline));
+
+            if(index < parts.length) window.requestAnimationFrame(updateBatch);
+        };
+
+        // savePartSetColourId() runs immediately after this method returns.
+        // Give that figure update one paint before rebuilding every derived
+        // thumbnail, then keep the expensive data-URL work frame-bounded.
+        window.requestAnimationFrame(() => window.requestAnimationFrame(updateBatch));
     }
 
     public hasClubSelectionsOverLevel(level: number): boolean
@@ -379,7 +411,7 @@ export class CategoryData
 
         if(!partSet || !partSet.isSellable) return;
 
-        return (ownedItems.indexOf(partSet.id) > -1);
+        return (ownedItems.indexOf(partSet.id) === -1);
     }
 
     public stripClubItemsOverLevel(level: number): boolean

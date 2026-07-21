@@ -1,59 +1,155 @@
-import { MouseEventType } from '@nitrots/nitro-renderer';
-import { FC, useEffect, useRef, useState } from 'react';
-import { GetUserProfile, LocalizeText, MessengerFriend, OpenMessengerChat } from '../../../../api';
-import { Base, LayoutAvatarImageView, LayoutBadgeImageView } from '../../../../common';
+import { AvatarScaleType, AvatarSetType, TextureUtils } from '@nitrots/nitro-renderer';
+import { MouseEvent as ReactMouseEvent, FC, useEffect, useMemo, useRef, useState } from 'react';
+import { GetAvatarRenderManager, GetUserProfile, LocalizeBadgeName, LocalizeText, MessengerFriend, OpenMessengerChat } from '../../../../api';
+import { LayoutBadgeImageView } from '../../../../common';
+import { HabboBitmapView, HabboLayoutRuntimeProvider } from '../../../../common/habbo';
 import { useFriends } from '../../../../hooks';
+import { FacebookView } from '../../layouts/FacebookView';
+import { MessageView } from '../../layouts/MessageView';
+import { NewControlsView } from '../../layouts/NewControlsView';
+import { NewFriendEntityView } from '../../layouts/NewFriendEntityView';
 
-export const FriendBarItemView: FC<{ friend: MessengerFriend }> = props =>
+export interface FriendBarNotification
 {
-    const { friend = null } = props;
-    const [ isVisible, setVisible ] = useState(false);
-    const { followFriend = null } = useFriends();
-    const elementRef = useRef<HTMLDivElement>();
+    typeCode: number;
+    message: string;
+    viewOnce: boolean;
+}
+
+interface FriendBarItemViewProps
+{
+    friend: MessengerFriend;
+    selected: boolean;
+    notifications: FriendBarNotification[];
+    onSelect: () => void;
+    onDeselect: () => void;
+}
+
+const notificationText = (notification: FriendBarNotification) =>
+{
+    switch(notification.typeCode)
+    {
+        case 0: return { title: LocalizeText('friendbar.notify.event'), message: notification.message };
+        case 1: return { title: LocalizeText('friendbar.notify.achievement'), message: LocalizeBadgeName(notification.message) };
+        case 2: return { title: LocalizeText('friendbar.notify.quest'), message: LocalizeText(`quests.${ notification.message }.name`) };
+        case 3: return { title: LocalizeText('friendbar.notify.game'), message: LocalizeText(`gamecenter.${ notification.message }.name`) };
+        default: return { title: '', message: notification.message || '' };
+    }
+};
+
+const FriendBarAvatarView: FC<{ figure: string }> = ({ figure }) =>
+{
+    const canvasRef = useRef<HTMLCanvasElement>();
+    const [ revision, setRevision ] = useState(0);
 
     useEffect(() =>
     {
-        const onClick = (event: MouseEvent) =>
+        const canvas = canvasRef.current;
+
+        if(!canvas || !figure) return;
+
+        let disposed = false;
+        const avatar = GetAvatarRenderManager().createAvatarImage(figure, AvatarScaleType.LARGE, null, {
+            resetFigure: () => !disposed && setRevision(value => value + 1),
+            dispose: () => undefined,
+            disposed: false
+        }, null);
+
+        if(!avatar) return () => void (disposed = true);
+
+        avatar.setDirection(AvatarSetType.HEAD, 2);
+
+        const texture = avatar.getImage(AvatarSetType.HEAD, true, 1);
+        const source = texture ? TextureUtils.generateCanvas(texture) : null;
+        const context = canvas.getContext('2d');
+
+        context.clearRect(0, 0, 50, 50);
+        context.imageSmoothingEnabled = false;
+        if(source) context.drawImage(source, 21, 28, 50, 50, 0, 0, 50, 50);
+
+        avatar.dispose();
+
+        return () => void (disposed = true);
+    }, [ figure, revision ]);
+
+    return <canvas ref={ canvasRef } className="xml-friend-avatar" width={ 50 } height={ 50 } />;
+};
+
+export const FriendBarItemView: FC<FriendBarItemViewProps> = ({ friend, selected, notifications, onSelect, onDeselect }) =>
+{
+    const { followFriend = null } = useFriends();
+    const gameNotification = notifications.find(notification => notification.typeCode === 3);
+    const piecesHeight = 35 + (friend.realName ? 19 : 0) + (notifications.length * 37) + 35;
+    const height = selected ? Math.max(36, piecesHeight) : 36;
+    const controller = useMemo(() => ({
+        rootSize: { width: 127, height },
+        geometryOverrides: {
+            frame: { y: 0, height },
+            pieces: { height: Math.max(35, height - 1) },
+            canvas: { x: -1, y: 9, width: 50, height: 50 }
+        },
+        textStyles: { name: 'preset:u_bold' },
+        colors: { frame: selected ? 13891476 : 10338138 },
+        appendedSlots: {
+            pieces: selected ? <div className="xml-friend-entity-runtime-pieces">
+                { friend.realName && <FacebookView captions={ { name: friend.realName } } slots={ { icon: <HabboBitmapView assetName="fb_icon_small_png" stretchedX={ false } stretchedY={ false } /> } } /> }
+                { notifications.map(notification =>
+                {
+                    const text = notificationText(notification);
+
+                    return <MessageView key={ notification.typeCode } captions={ { title: text.title, message: text.message } } />;
+                }) }
+                <NewControlsView
+                    visibility={ { btn_visit: friend.followingAllowed && !gameNotification } }
+                    onAction={ (name, event) =>
+                    {
+                        switch(name)
+                        {
+                            case 'btn_chat': event.stopPropagation(); OpenMessengerChat(friend.id); onDeselect(); return;
+                            case 'btn_visit': event.stopPropagation(); followFriend(friend); onDeselect(); return;
+                            case 'button_profile': event.stopPropagation(); GetUserProfile(friend.id); onDeselect(); return;
+                        }
+                    } } />
+            </div> : null,
+            icons: notifications.length ? <div className="xml-friend-notification-icons">
+                { notifications.map(notification => <HabboBitmapView
+                    key={ notification.typeCode }
+                    assetName={ notification.typeCode === 3 ? 'game_center_snowball_notification_icon' : 'friend_bar_event_notification_icon' }
+                    stretchedX={ false }
+                    stretchedY={ false } />) }
+            </div> : null
+        },
+        interactive: { frame: true }
+    }), [ followFriend, friend, gameNotification, height, notifications, onDeselect, selected ]);
+
+    const onAction = (name: string, event: ReactMouseEvent<HTMLElement>) =>
+    {
+        if(name === 'region_profile')
         {
-            const element = elementRef.current;
-
-            if(!element) return;
-
-            if((event.target !== element) && !element.contains((event.target as Node)))
-            {
-                setVisible(false);
-            }
+            event.stopPropagation();
+            GetUserProfile(friend.id);
+            onDeselect();
+            return;
         }
 
-        document.addEventListener(MouseEventType.MOUSE_CLICK, onClick);
+        if((name === 'header') || (name === 'frame'))
+        {
+            event.stopPropagation();
+            selected ? onDeselect() : onSelect();
+        }
+    };
 
-        return () => document.removeEventListener(MouseEventType.MOUSE_CLICK, onClick);
-    }, []);
-
-    if(!friend)
-    {
-        return (
-            <div ref={ elementRef } className="btn btn-primary friend-bar-item friend-bar-search">
-                <div className="friend-bar-item-head position-absolute"/>
-                <div className="text-truncate">{ LocalizeText('friend.bar.find.title') }</div>
-            </div>
-        );
-    }
-
-    return (
-        <div ref={ elementRef } className={ 'btn btn-success friend-bar-item ' + (isVisible ? 'friend-bar-item-active' : '') } onClick={ event => setVisible(prevValue => !prevValue) }>
-            <div className={ `friend-bar-item-head position-absolute ${ friend.id > 0 ? 'avatar': 'group' }` }>
-                { (friend.id > 0) && <LayoutAvatarImageView headOnly={ true } figure={ friend.figure } direction={ 2 } /> }
-                { (friend.id <= 0) && <LayoutBadgeImageView isGroup={ true } badgeCode={ friend.figure } /> } 
-            </div>
-            <div className="text-truncate">{ friend.name }</div>
-            { isVisible &&
-            <div className="d-flex justify-content-between">
-                <Base className="nitro-friends-spritesheet icon-friendbar-chat cursor-pointer" onClick={ event => OpenMessengerChat(friend.id) } />
-                { friend.followingAllowed &&
-                <Base className="nitro-friends-spritesheet icon-friendbar-visit cursor-pointer" onClick={ event => followFriend(friend) } /> }
-                <Base className="nitro-friends-spritesheet icon-profile cursor-pointer" onClick={ event => GetUserProfile(friend.id) } />
-            </div> }
-        </div>
-    );
-}
+    return <div className={ `xml-friend-entity-tab ${ selected ? 'is-selected' : '' }` } style={ { height } }>
+        <HabboLayoutRuntimeProvider controller={ controller }>
+            <NewFriendEntityView
+                captions={ { name: friend.name } }
+                slots={ {
+                    canvas: friend.id > 0
+                        ? <FriendBarAvatarView figure={ friend.figure } />
+                        : <LayoutBadgeImageView className="xml-friend-group-badge" isGroup badgeCode={ friend.figure } />
+                } }
+                visibility={ { bubble: false } }
+                onAction={ onAction } />
+        </HabboLayoutRuntimeProvider>
+    </div>;
+};

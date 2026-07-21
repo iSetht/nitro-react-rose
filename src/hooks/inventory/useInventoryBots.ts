@@ -9,6 +9,7 @@ import { useInventoryUnseenTracker } from './useInventoryUnseenTracker';
 const useInventoryBotsState = () =>
 {
     const [ needsUpdate, setNeedsUpdate ] = useState(true);
+    const [ isLoading, setIsLoading ] = useState(true);
     const [ botItems, setBotItems ] = useState<IBotItem[]>([]);
     const [ selectedBot, setSelectedBot ] = useState<IBotItem>(null);
     const { isVisible = false, activate = null, deactivate = null } = useSharedVisibility();
@@ -68,6 +69,8 @@ const useInventoryBotsState = () =>
 
             return newValue;
         });
+
+        setIsLoading(false);
     });
 
     useMessageEvent<BotAddedToInventoryEvent>(BotAddedToInventoryEvent, event =>
@@ -147,12 +150,13 @@ const useInventoryBotsState = () =>
     {
         if(!isVisible || !needsUpdate) return;
 
+        setIsLoading(true);
         SendMessageComposer(new GetBotInventoryComposer());
 
         setNeedsUpdate(false);
     }, [ isVisible, needsUpdate ]);
 
-    return { botItems, selectedBot, setSelectedBot, activate, deactivate };
+    return { isLoading, botItems, selectedBot, setSelectedBot, activate, deactivate };
 }
 
 export const useInventoryBots = () => useBetween(useInventoryBotsState);

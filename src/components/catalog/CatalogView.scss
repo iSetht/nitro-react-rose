@@ -20,6 +20,142 @@
     }
 }
 
+.catalog-ubuntu-layout {
+    .habbo-layout-frame-caption {
+        cursor: move;
+        pointer-events: auto;
+        user-select: none;
+    }
+
+    .habbo-layout-slot,
+    .habbo-layout-appended-slot {
+        overflow: hidden;
+    }
+
+    [data-habbo-node-name^='catalog.nav.']:not([data-habbo-node-name$='.children']):hover > .habbo-layout-node-children > [data-habbo-node-name$='.highlight'] {
+        display: block !important;
+    }
+
+    .catalog-ubuntu-header-image,
+    .catalog-ubuntu-header-icon,
+    .catalog-ubuntu-teaser-image,
+    .catalog-ubuntu-featured-image,
+    .catalog-ubuntu-product-icon {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        object-fit: none;
+        object-position: center;
+        image-rendering: pixelated;
+        pointer-events: none;
+    }
+
+    .catalog-ubuntu-search-input,
+    .catalog-ubuntu-voucher-input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        padding: 0 2px;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: #000;
+        font: inherit;
+    }
+
+    .catalog-ubuntu-quantity-input {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        width: 100%;
+        height: 100%;
+        place-items: center;
+
+        canvas {
+            width: auto !important;
+            height: auto !important;
+            image-rendering: pixelated;
+            pointer-events: none;
+        }
+
+        input {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: transparent;
+            caret-color: #000;
+            text-align: center;
+            appearance: textfield;
+        }
+
+        input::-webkit-inner-spin-button,
+        input::-webkit-outer-spin-button {
+            appearance: none;
+        }
+    }
+
+    .catalog-ubuntu-product-view-widget .room-preview-image {
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+        background-color: transparent;
+        background-repeat: no-repeat;
+        background-position: center;
+
+        &::after { content: none; }
+    }
+
+    .catalog-ubuntu-offer-grid,
+    .catalog-ubuntu-bundle-grid,
+    .catalog-ubuntu-colour-cells {
+        position: relative;
+        width: 100%;
+    }
+
+    .catalog-ubuntu-grid-item {
+        position: absolute;
+        cursor: pointer;
+    }
+
+    .catalog-ubuntu-bundle-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 36px);
+        gap: 3px;
+    }
+
+    .catalog-ubuntu-colour-cells {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 27px);
+        grid-auto-rows: 22px;
+        gap: 2px;
+    }
+
+    .catalog-ubuntu-colour-cell {
+        cursor: pointer;
+    }
+
+    .catalog-ubuntu-product-price {
+        position: absolute;
+        right: 6px;
+        bottom: 6px;
+        overflow: visible;
+    }
+
+    .catalog-ubuntu-legacy-page {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+    }
+}
+
 .nitro-catalog-gift {
     width: 325px;
 

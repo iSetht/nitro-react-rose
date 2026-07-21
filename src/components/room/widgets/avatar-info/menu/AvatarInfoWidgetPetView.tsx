@@ -2,9 +2,8 @@ import { PetRespectComposer, PetType, RoomControllerLevel, RoomObjectCategory, R
 import { FC, useEffect, useMemo, useState } from 'react';
 import { AvatarInfoPet, GetOwnRoomObject, GetSessionDataManager, LocalizeText, SendMessageComposer } from '../../../../../api';
 import { useRoom, useSessionInfo } from '../../../../../hooks';
-import { ContextMenuHeaderView } from '../../context-menu/ContextMenuHeaderView';
-import { ContextMenuListItemView } from '../../context-menu/ContextMenuListItemView';
-import { ContextMenuView } from '../../context-menu/ContextMenuView';
+import { ContextMenuWidgetView as PetMenuLayout } from '../layouts/ContextMenuWidgetViewPetMenu';
+import { XmlContextMenuView, xmlMenuListHeight, xmlMenuVisibility } from './XmlContextMenuView';
 
 interface AvatarInfoWidgetPetViewProps
 {
@@ -12,10 +11,11 @@ interface AvatarInfoWidgetPetViewProps
     onClose: () => void;
 }
 
-const MODE_NORMAL: number = 0;
-const MODE_SADDLED_UP: number = 1;
-const MODE_RIDING: number = 2;
-const MODE_MONSTER_PLANT: number = 3;
+const MODE_NORMAL = 0;
+const MODE_SADDLED_UP = 1;
+const MODE_RIDING = 2;
+const MODE_MONSTER_PLANT = 3;
+const ACTIONS = [ 'respect', 'treat', 'pass_handitem', 'pick_up', 'mount', 'dismount', 'more', 'wired_inspect' ] as const;
 
 export const AvatarInfoWidgetPetView: FC<AvatarInfoWidgetPetViewProps> = props =>
 {
@@ -23,116 +23,54 @@ export const AvatarInfoWidgetPetView: FC<AvatarInfoWidgetPetViewProps> = props =
     const [ mode, setMode ] = useState(MODE_NORMAL);
     const { roomSession = null } = useRoom();
     const { petRespectRemaining = 0, respectPet = null } = useSessionInfo();
-
-    const canPickUp = useMemo(() =>
-    {
-        return (roomSession.isRoomOwner || (roomSession.controllerLevel >= RoomControllerLevel.GUEST) || GetSessionDataManager().isModerator);
-    }, [ roomSession ]);
-
+    const canPickUp = roomSession.isRoomOwner || roomSession.controllerLevel >= RoomControllerLevel.GUEST || GetSessionDataManager().isModerator;
     const canGiveHandItem = useMemo(() =>
     {
-        let flag = false;
-
-        const roomObject = GetOwnRoomObject();
-
-        if(roomObject)
-        {
-            const carryId = roomObject.model.getValue<number>(RoomObjectVariable.FIGURE_CARRY_OBJECT);
-
-            if((carryId > 0) && (carryId < 999999)) flag = true;
-        }
-
-        return flag;
+        const carryId = GetOwnRoomObject()?.model.getValue<number>(RoomObjectVariable.FIGURE_CARRY_OBJECT) || 0;
+        return carryId > 0 && carryId < 999999;
     }, []);
-
     const processAction = (name: string) =>
     {
         let hideMenu = true;
-
-        if(name)
+        switch(name)
         {
-            switch(name)
-            {
-                case 'respect':
-                    respectPet(avatarInfo.id);
-
-                    if((petRespectRemaining - 1) >= 1) hideMenu = false;
-                    break;
-                case 'treat':
-                    SendMessageComposer(new PetRespectComposer(avatarInfo.id));
-                    break;
-                case 'pass_handitem':
-                    SendMessageComposer(new RoomUnitGiveHandItemPetComposer(avatarInfo.id));
-                    break;
-                case 'pick_up':
-                    roomSession.pickupPet(avatarInfo.id);
-                    break;
-                case 'mount':
-                    roomSession.mountPet(avatarInfo.id);
-                    break;
-                case 'dismount':
-                    roomSession.dismountPet(avatarInfo.id);
-                    break;
-            }
+            case 'respect': respectPet(avatarInfo.id); if(petRespectRemaining > 1) hideMenu = false; break;
+            case 'treat': SendMessageComposer(new PetRespectComposer(avatarInfo.id)); break;
+            case 'pass_handitem': SendMessageComposer(new RoomUnitGiveHandItemPetComposer(avatarInfo.id)); break;
+            case 'pick_up': roomSession.pickupPet(avatarInfo.id); break;
+            case 'mount': roomSession.mountPet(avatarInfo.id); break;
+            case 'dismount': roomSession.dismountPet(avatarInfo.id); break;
+            default: hideMenu = false;
         }
-
         if(hideMenu) onClose();
-    }
+    };
 
     useEffect(() =>
     {
-        setMode(prevValue =>
-        {
-            if(avatarInfo.petType === PetType.MONSTERPLANT) return MODE_MONSTER_PLANT;
-            else if(avatarInfo.saddle && !avatarInfo.rider) return MODE_SADDLED_UP;
-            else if(avatarInfo.rider) return MODE_RIDING;
-
-            return MODE_NORMAL;
-        });
+        if(avatarInfo.petType === PetType.MONSTERPLANT) setMode(MODE_MONSTER_PLANT);
+        else if(avatarInfo.saddle && !avatarInfo.rider) setMode(MODE_SADDLED_UP);
+        else if(avatarInfo.rider) setMode(MODE_RIDING);
+        else setMode(MODE_NORMAL);
     }, [ avatarInfo ]);
 
-    return (
-        <ContextMenuView objectId={ avatarInfo.roomIndex } category={ RoomObjectCategory.UNIT } userType={ RoomObjectType.PET } onClose={ onClose } collapsable={ true }>
-            <ContextMenuHeaderView>
-                { avatarInfo.name }
-            </ContextMenuHeaderView>
-            { (mode === MODE_NORMAL) && (petRespectRemaining > 0) &&
-                <ContextMenuListItemView onClick={ event => processAction('respect') }>
-                    { LocalizeText('infostand.button.petrespect', [ 'count' ], [ petRespectRemaining.toString() ]) }
-                </ContextMenuListItemView> }
-            { (mode === MODE_SADDLED_UP) &&
-                <>
-                    { !!avatarInfo.publiclyRideable &&
-                        <ContextMenuListItemView onClick={ event => processAction('mount') }>
-                            { LocalizeText('infostand.button.mount') }
-                        </ContextMenuListItemView> }
-                    { (petRespectRemaining > 0) &&
-                        <ContextMenuListItemView onClick={ event => processAction('respect') }>
-                            { LocalizeText('infostand.button.petrespect', [ 'count' ], [ petRespectRemaining.toString() ]) }
-                        </ContextMenuListItemView> }
-                </> }
-            { (mode === MODE_RIDING) &&
-                <>
-                    <ContextMenuListItemView onClick={ event => processAction('dismount') }>
-                        { LocalizeText('infostand.button.dismount') }
-                    </ContextMenuListItemView>
-                    { (petRespectRemaining > 0) &&
-                        <ContextMenuListItemView onClick={ event => processAction('respect') }>
-                            { LocalizeText('infostand.button.petrespect', [ 'count' ], [ petRespectRemaining.toString() ]) }
-                        </ContextMenuListItemView> }
-                </> }
-            { (mode === MODE_MONSTER_PLANT) && !avatarInfo.dead && ((avatarInfo.energy / avatarInfo.maximumEnergy) < 0.98) &&
-                <ContextMenuListItemView onClick={ event => processAction('treat') }>
-                    { LocalizeText('infostand.button.pettreat') }
-                </ContextMenuListItemView> }
-            { canPickUp &&
-                <ContextMenuListItemView onClick={ event => processAction('pick_up') }>
-                    { LocalizeText('infostand.button.pickup') }
-                </ContextMenuListItemView> }
-            { canGiveHandItem &&
-                <ContextMenuListItemView onClick={ event => processAction('pass_hand_item') }>
-                    { LocalizeText('infostand.button.pass_hand_item') }
-                </ContextMenuListItemView> }
-        </ContextMenuView>
-    );
-}
+    let visible: string[] = [];
+    if(mode === MODE_NORMAL && petRespectRemaining > 0) visible.push('respect');
+    if(mode === MODE_SADDLED_UP) visible.push(...(avatarInfo.publiclyRideable ? [ 'mount' ] : []), ...(petRespectRemaining > 0 ? [ 'respect' ] : []));
+    if(mode === MODE_RIDING) visible.push('dismount', ...(petRespectRemaining > 0 ? [ 'respect' ] : []));
+    if(mode === MODE_MONSTER_PLANT && !avatarInfo.dead) visible.push('treat');
+    if(canPickUp) visible.push('pick_up');
+    if(canGiveHandItem) visible.push('pass_handitem');
+
+    return <XmlContextMenuView
+        objectId={ avatarInfo.roomIndex }
+        category={ RoomObjectCategory.UNIT }
+        userType={ RoomObjectType.PET }
+        width={ 115 }
+        listHeight={ xmlMenuListHeight(...visible.map(() => 26)) }
+        layout={ PetMenuLayout }
+        visibility={ xmlMenuVisibility(ACTIONS, visible) }
+        captions={ { name: avatarInfo.name, respect: LocalizeText('infostand.button.petrespect', [ 'count' ], [ petRespectRemaining.toString() ]) } }
+        enabled={ { treat: avatarInfo.energy / avatarInfo.maximumEnergy < .98 } }
+        onAction={ processAction }
+        onClose={ onClose } />;
+};

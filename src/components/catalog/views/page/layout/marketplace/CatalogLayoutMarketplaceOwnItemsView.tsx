@@ -4,6 +4,7 @@ import { LocalizeText, MarketplaceOfferData, MarketPlaceOfferState, Notification
 import { Button, Column, Text } from '../../../../../../common';
 import { useMessageEvent, useNotification } from '../../../../../../hooks';
 import { CatalogLayoutProps } from '../CatalogLayout.types';
+import { CatalogTruffleTextView } from '../../../ubuntu/CatalogTruffleTextView';
 import { CatalogLayoutMarketplaceItemView, OWN_OFFER } from './CatalogLayoutMarketplaceItemView';
 
 export const CatalogLayoutMarketplaceOwnItemsView: FC<CatalogLayoutProps> = props =>
@@ -78,20 +79,20 @@ export const CatalogLayoutMarketplaceOwnItemsView: FC<CatalogLayoutProps> = prop
         <Column overflow="hidden">
             { (creditsWaiting <= 0) &&
                 <Text center className="bg-muted rounded p-1">
-                    { LocalizeText('catalog.marketplace.redeem.no_sold_items') }
+                    <CatalogTruffleTextView text={ LocalizeText('catalog.marketplace.redeem.no_sold_items') } />
                 </Text> }
             { (creditsWaiting > 0) &&
                 <Column center gap={ 1 } className="bg-muted rounded p-2">
                     <Text>
-                        { LocalizeText('catalog.marketplace.redeem.get_credits', [ 'count', 'credits' ], [ soldOffers.length.toString(), creditsWaiting.toString() ]) }
+                        <CatalogTruffleTextView text={ LocalizeText('catalog.marketplace.redeem.get_credits', [ 'count', 'credits' ], [ soldOffers.length.toString(), creditsWaiting.toString() ]) } />
                     </Text>
                     <Button className="mt-1" onClick={ redeemSoldOffers }>
-                        { LocalizeText('catalog.marketplace.offer.redeem') }
+                        <CatalogTruffleTextView text={ LocalizeText('catalog.marketplace.offer.redeem') } />
                     </Button>
                 </Column> }
             <Column gap={ 1 } overflow="hidden">
                 <Text truncate shrink fontWeight="bold">
-                    { LocalizeText('catalog.marketplace.items_found', [ 'count' ], [ offers.length.toString() ]) }
+                    <CatalogTruffleTextView bold text={ LocalizeText('catalog.marketplace.items_found', [ 'count' ], [ offers.length.toString() ]) } />
                 </Text>
                 <Column overflow="auto" className="nitro-catalog-layout-marketplace-grid">
                     { (offers.length > 0) && offers.map(offer => <CatalogLayoutMarketplaceItemView key={ offer.offerId } offerData={ offer } type={ OWN_OFFER } onClick={ takeItemBack } />) }

@@ -131,4 +131,285 @@
     .pet-stats {
         height: 18px;
     }
+
+    .infostand-xml-controller-root { display: contents; }
+
+    .nitro-infostand-user-layout,
+    .nitro-infostand-bot-layout,
+    .nitro-infostand-rentable-bot-layout,
+    .nitro-infostand-pet-layout,
+    .nitro-infostand-furni-layout {
+        pointer-events: auto;
+
+        canvas { display: block; max-width: none; }
+
+        .habbo-layout-node-widget > .habbo-layout-slot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: visible;
+        }
+
+        [data-habbo-node-name='image_and_badges_container'] {
+            overflow: visible;
+        }
+
+        .infostand-xml-avatar {
+            position: relative;
+            width: 34px;
+            height: 84px;
+            overflow: visible;
+            pointer-events: none;
+
+            .avatar-image {
+                position: absolute;
+                top: -30px;
+                left: 50%;
+                width: 90px;
+                height: 130px;
+                transform: translateX(-50%);
+                background-position: center -8px;
+            }
+        }
+    }
+
+    .nitro-infostand-user-layout {
+        [data-habbo-node-name='home_icon'] > .habbo-layout-slot { display: block; overflow: visible; }
+        [data-habbo-node-name='motto_text'] > .habbo-layout-slot { overflow: hidden; }
+        [data-habbo-node-name='sticker_croco'] { z-index: 4 !important; pointer-events: none; }
+        [data-habbo-node-name$='_randomusername'] > .habbo-layout-node-caption { transform: translateY(-1px); }
+
+        .infostand-xml-home-icon {
+            display: block;
+            width: 16px;
+            height: 15px;
+            image-rendering: pixelated;
+            pointer-events: none;
+        }
+
+        .infostand-xml-profile-name,
+        .infostand-xml-group-badge {
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .infostand-xml-profile-name { display: block; width: max-content; height: 12px; }
+        .infostand-xml-group-badge { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; }
+
+        .infostand-xml-motto {
+            position: relative;
+            box-sizing: border-box;
+            width: 140px;
+            height: 100%;
+            overflow: hidden;
+
+            &.is-editable { cursor: text; }
+        }
+
+        .infostand-xml-motto-input {
+            position: absolute;
+            z-index: 3;
+            inset: 0;
+            width: 140px;
+            height: 100%;
+            padding: 0;
+            outline: 0;
+            border: 0;
+            color: transparent;
+            caret-color: transparent;
+            background: transparent;
+            font-size: 9px;
+            opacity: .001;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .infostand-xml-motto-input::selection {
+            color: transparent;
+            background: rgba(170, 170, 170, .35);
+            -webkit-text-fill-color: transparent;
+        }
+
+        .badge-information { left: -270px; }
+    }
+
+    .nitro-infostand-rentable-bot-layout [data-habbo-node-name='description_text'] > .habbo-layout-node-caption { top: 0; }
+
+    .nitro-infostand-bot-layout,
+    .nitro-infostand-rentable-bot-layout {
+        [data-habbo-node-name='image_and_badges_container'],
+        [data-habbo-node-name='description_container'] {
+            z-index: 100 !important;
+            overflow: visible !important;
+        }
+
+        [data-habbo-node-name^='badge'] > .habbo-layout-slot {
+            z-index: 101;
+            overflow: visible !important;
+        }
+    }
+
+    .nitro-infostand-pet-layout {
+        [data-habbo-node-name='avatar_image'] > .habbo-layout-slot,
+        [data-habbo-node-name$='_bitmap'] > .habbo-layout-slot,
+        [data-habbo-node-name$='_icon'] > .habbo-layout-slot,
+        [data-habbo-node-name='skill_level_indicator'] > .habbo-layout-slot,
+        [data-habbo-node-name='growth_status_widget'] > .habbo-layout-slot,
+        [data-habbo-node-name='rarity_item_overlay_widget'] > .habbo-layout-slot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: visible;
+        }
+
+        .pet-xml-avatar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            height: 83px;
+            overflow: hidden;
+        }
+
+        .pet-xml-avatar .pet-image { flex: 0 0 auto; }
+    }
+
+    .nitro-infostand-furni-layout {
+        [data-habbo-node-name='image'] > .habbo-layout-slot,
+        [data-habbo-node-name='group_badge_image'] > .habbo-layout-slot,
+        [data-habbo-node-name$='_overlay_widget'] > .habbo-layout-slot,
+        [data-habbo-node-name='unique_item_plaque_widget'] > .habbo-layout-slot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: visible;
+        }
+
+        .furni-xml-image { display: block; max-width: 140px; max-height: 200px; image-rendering: pixelated; }
+
+        .furni-xml-variable-list { width: 183px; }
+
+        .furni-xml-variable-row {
+            display: flex;
+            align-items: center;
+            width: 183px;
+            height: 26px;
+            gap: 6px;
+
+            > canvas { width: 73px; }
+            > input { box-sizing: border-box; width: 100px; height: 20px; padding: 1px 3px; border: 1px solid #777; background: #fff; }
+        }
+    }
+}
+
+.nitro-context-menu.xml-context-menu {
+    min-width: 0 !important;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+
+    &::after { display: none; }
+
+    .avatar-menu-xml-layout canvas { display: block; max-width: none; }
+}
+
+.avatar-menu-xml-layout {
+    pointer-events: auto;
+
+    [data-habbo-node-name='profile_link'],
+    [data-habbo-node-name='minimize'],
+    [data-habbo-node-name='button'],
+    [data-habbo-node-name$='_checkbox'] { pointer-events: auto; }
+
+    .habbo-layout-input-overlay {
+        position: absolute;
+        z-index: 5;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        color: transparent;
+        caret-color: #000;
+        background: transparent;
+        resize: none;
+        -webkit-text-fill-color: transparent;
+    }
+}
+
+.pet-xml-status-bar {
+    position: relative;
+    width: 162px;
+    height: 16px;
+    overflow: hidden;
+    background: #dadada;
+
+    .pet-xml-status-background { position: absolute; inset: 1px; background: #3a3a3a; }
+}
+
+.nitro-pet-commands-layout {
+    position: relative !important;
+    z-index: $infostand-zindex;
+    pointer-events: auto;
+
+    canvas { display: block; max-width: none; }
+
+    [data-habbo-node-name='avatar_image'] > .habbo-layout-slot,
+    [data-habbo-node-name='status_skill_icon'] > .habbo-layout-slot,
+    [data-habbo-node-name='status_skill_bitmap'] > .habbo-layout-slot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: visible;
+    }
+
+    .habbo-layout-frame-caption { cursor: move; pointer-events: auto; touch-action: none; }
+}
+
+.pet-commands-xml-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 71px;
+    height: 90px;
+    overflow: hidden;
+}
+
+.pet-commands-xml-grid {
+    display: grid;
+    grid-template-columns: 84px 84px;
+    grid-auto-rows: 22px;
+    gap: 3px 2px;
+    width: 170px;
+}
+
+.pet-command-xml-button {
+    position: relative;
+    width: 84px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+
+    > canvas { position: absolute; z-index: 0; inset: 0; }
+    > span { display: flex; position: absolute; z-index: 1; inset: 0; align-items: center; justify-content: center; pointer-events: none; }
+    &:disabled { cursor: default; }
+}
+
+.pet-command-skill-bar {
+    position: relative;
+    width: 162px;
+    height: 16px;
+    padding: 1px;
+    background: #dadada;
+
+    &::before { position: absolute; inset: 1px; background: #3a3a3a; content: ''; }
+    > div { position: relative; height: 14px; background: linear-gradient(#a06c52 0 4px, #8547be 4px 100%); }
 }

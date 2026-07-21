@@ -1,6 +1,7 @@
 import { FC, useCallback, useMemo } from 'react';
 import { GetImageIconUrlForProduct, LocalizeText, MarketplaceOfferData, MarketPlaceOfferState, ProductTypeEnum } from '../../../../../../api';
 import { Button, Column, LayoutGridItem, Text } from '../../../../../../common';
+import { CatalogTruffleTextView } from '../../../ubuntu/CatalogTruffleTextView';
 
 export interface MarketplaceItemViewProps
 {
@@ -51,30 +52,30 @@ export const CatalogLayoutMarketplaceItemView: FC<MarketplaceItemViewProps> = pr
                 <LayoutGridItem column={ false } itemImage={ GetImageIconUrlForProduct(((offerData.furniType === MarketplaceOfferData.TYPE_FLOOR) ? ProductTypeEnum.FLOOR : ProductTypeEnum.WALL), offerData.furniId, offerData.extraData) } itemUniqueNumber={ offerData.isUniqueLimitedItem ? offerData.stuffData.uniqueNumber : 0 } />
             </Column>
             <Column grow gap={ 0 }>
-                <Text fontWeight="bold">{ getMarketplaceOfferTitle }</Text>
+                <Text fontWeight="bold"><CatalogTruffleTextView bold text={ getMarketplaceOfferTitle } /></Text>
                 { (type === OWN_OFFER) &&
                     <>
-                        <Text>{ LocalizeText('catalog.marketplace.offer.price_own_item', [ 'price' ], [ offerData.price.toString() ]) }</Text>
-                        <Text>{ offerTime() }</Text>
+                        <Text><CatalogTruffleTextView text={ LocalizeText('catalog.marketplace.offer.price_own_item', [ 'price' ], [ offerData.price.toString() ]) } /></Text>
+                        <Text><CatalogTruffleTextView text={ offerTime() } /></Text>
                     </> }
                 { (type === PUBLIC_OFFER) &&
                     <>
-                        <Text>{ LocalizeText('catalog.marketplace.offer.price_public_item', [ 'price', 'average' ], [ offerData.price.toString(), ((offerData.averagePrice > 0) ? offerData.averagePrice.toString() : '-') ]) }</Text>
-                        <Text>{ LocalizeText('catalog.marketplace.offer_count', [ 'count' ], [ offerData.offerCount.toString() ]) }</Text>
+                        <Text><CatalogTruffleTextView text={ LocalizeText('catalog.marketplace.offer.price_public_item', [ 'price', 'average' ], [ offerData.price.toString(), ((offerData.averagePrice > 0) ? offerData.averagePrice.toString() : '-') ]) } /></Text>
+                        <Text><CatalogTruffleTextView text={ LocalizeText('catalog.marketplace.offer_count', [ 'count' ], [ offerData.offerCount.toString() ]) } /></Text>
                     </> }
             </Column>
             <Column gap={ 1 }>
                 { ((type === OWN_OFFER) && (offerData.status !== MarketPlaceOfferState.SOLD)) &&
                     <Button variant="secondary" onClick={ () => onClick(offerData) }>
-                        { LocalizeText('catalog.marketplace.offer.pick') }
+                        <CatalogTruffleTextView text={ LocalizeText('catalog.marketplace.offer.pick') } />
                     </Button> }
                 { type === PUBLIC_OFFER &&
                     <>
                         <Button variant="secondary" onClick={ () => onClick(offerData) }>
-                            { LocalizeText('buy') }
+                            <CatalogTruffleTextView text={ LocalizeText('buy') } />
                         </Button>
                         <Button variant="secondary" disabled>
-                            { LocalizeText('catalog.marketplace.view_more') }
+                            <CatalogTruffleTextView text={ LocalizeText('catalog.marketplace.view_more') } />
                         </Button>
                     </> }
             </Column>

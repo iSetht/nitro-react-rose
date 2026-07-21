@@ -1,8 +1,9 @@
-import { BotSkillSaveComposer } from '@nitrots/nitro-renderer';
-import { FC, useMemo, useState } from 'react';
-import { BotSkillsEnum, GetRoomObjectBounds, GetRoomSession, LocalizeText, RoomWidgetUpdateRentableBotChatEvent, SendMessageComposer } from '../../../../api';
-import { Base, Button, Column, DraggableWindow, DraggableWindowPosition, Flex, Text } from '../../../../common';
-import { ContextMenuHeaderView } from '../context-menu/ContextMenuHeaderView';
+import { BotSkillSaveComposer, RoomObjectType } from '@nitrots/nitro-renderer';
+import { FC, useState } from 'react';
+import { BotSkillsEnum, GetConfiguration, LocalizeText, RoomWidgetUpdateRentableBotChatEvent, SendMessageComposer } from '../../../../api';
+import { HabboLayoutRuntimeProvider } from '../../../../common/habbo';
+import { ContextMenuView } from '../context-menu/ContextMenuView';
+import { ChatterConfigurationView } from './layouts/ChatterConfigurationView';
 
 interface AvatarInfoRentableBotChatViewProps
 {
@@ -14,55 +15,49 @@ export const AvatarInfoRentableBotChatView: FC<AvatarInfoRentableBotChatViewProp
 {
     const { chatEvent = null, onClose = null } = props;
     // eslint-disable-next-line no-template-curly-in-string
-    const [ newText, setNewText ] = useState<string>(chatEvent.chat === '${bot.skill.chatter.configuration.text.placeholder}' ? '' : chatEvent.chat);
-    const [ automaticChat, setAutomaticChat ] = useState<boolean>(chatEvent.automaticChat);
-    const [ mixSentences, setMixSentences ] = useState<boolean>(chatEvent.mixSentences);
-    const [ chatDelay, setChatDelay ] = useState<number>(chatEvent.chatDelay);
-
-    const getObjectLocation = useMemo(() => GetRoomObjectBounds(GetRoomSession().roomId, chatEvent.objectId, chatEvent.category, 1), [ chatEvent ]);
-
-    const formatChatString = (value: string) => value.replace(/;#;/g, ' ').replace(/\r\n|\r|\n/g, '\r');
-
+    const [ newText, setNewText ] = useState(chatEvent.chat === '${bot.skill.chatter.configuration.text.placeholder}' ? '' : chatEvent.chat);
+    const [ automaticChat, setAutomaticChat ] = useState(chatEvent.automaticChat);
+    const [ mixSentences, setMixSentences ] = useState(chatEvent.mixSentences);
+    const [ chatDelay, setChatDelay ] = useState(chatEvent.chatDelay);
     const save = () =>
     {
-        const chatConfiguration = formatChatString(newText) + ';#;' + automaticChat + ';#;' + chatDelay + ';#;' + mixSentences;
+        const text = newText.replace(/;#;/g, ' ');
 
-        SendMessageComposer(new BotSkillSaveComposer(chatEvent.botId, BotSkillsEnum.SETUP_CHAT, chatConfiguration));
-
+        SendMessageComposer(new BotSkillSaveComposer(chatEvent.botId, BotSkillsEnum.SETUP_CHAT, `${ text };#;${ automaticChat };#;${ chatDelay };#;${ mixSentences }`));
         onClose();
-    }
-    
-    return (
-        <DraggableWindow windowPosition={ DraggableWindowPosition.NOTHING } handleSelector=".drag-handler" dragStyle={ { top: getObjectLocation.y, left: getObjectLocation.x } }>
-            <Base className="nitro-context-menu bot-chat">
-                <ContextMenuHeaderView className="drag-handler">
-                    { LocalizeText('bot.skill.chatter.configuration.title') }
-                </ContextMenuHeaderView>
-                <Column className="p-1">
-                    <Column gap={ 1 }>
-                        <Text variant="white">{ LocalizeText('bot.skill.chatter.configuration.chat.text') }</Text>
-                        <textarea className="form-control form-control-sm" placeholder={ LocalizeText('bot.skill.chatter.configuration.text.placeholder') } value={ newText } rows={ 7 } onChange={ e => setNewText(e.target.value) } />
-                    </Column>
-                    <Column gap={ 1 }>
-                        <Flex gap={ 1 } alignItems="center" justifyContent="between">
-                            <Text fullWidth variant="white">{ LocalizeText('bot.skill.chatter.configuration.automatic.chat') }</Text>
-                            <input type="checkbox" className="form-check-input" checked={ automaticChat } onChange={ event => setAutomaticChat(event.target.checked) } />
-                        </Flex>
-                        <Flex gap={ 1 } alignItems="center" justifyContent="between">
-                            <Text fullWidth variant="white">{ LocalizeText('bot.skill.chatter.configuration.markov') }</Text>
-                            <input type="checkbox" className="form-check-input" checked={ mixSentences } onChange={ event => setMixSentences(event.target.checked) } />
-                        </Flex>
-                        <Flex gap={ 1 } alignItems="center" justifyContent="between">
-                            <Text fullWidth variant="white">{ LocalizeText('bot.skill.chatter.configuration.chat.delay') }</Text>
-                            <input type="number" className="form-control form-control-sm" value={ chatDelay } onChange={ event => setChatDelay(event.target.valueAsNumber) }/>
-                        </Flex>
-                    </Column>
-                    <Flex alignItems="center" justifyContent="between" gap={ 1 }>
-                        <Button fullWidth variant="primary" onClick={ onClose }>{ LocalizeText('cancel') }</Button>
-                        <Button fullWidth variant="success" onClick={ save }>{ LocalizeText('save') }</Button>
-                    </Flex>
-                </Column>
-            </Base>
-        </DraggableWindow>
-    );
-}
+    };
+    const processAction = (name: string) =>
+    {
+        switch(name)
+        {
+            case 'save_button': save(); break;
+            case 'cancel_button': onClose(); break;
+            case 'auto_chat_checkbox': setAutomaticChat(value => !value); break;
+            case 'markov_checkbox': setMixSentences(value => !value); break;
+            case 'help_link': window.open(GetConfiguration('link.format.bots.help')); break;
+        }
+    };
+
+    return <ContextMenuView objectId={ chatEvent.objectId } category={ chatEvent.category } userType={ RoomObjectType.RENTABLE_BOT } classNames={ [ 'xml-context-menu' ] } onClose={ onClose }>
+        <HabboLayoutRuntimeProvider controller={ {
+            rootSize: { width: 278, height: 369 },
+            geometryOverrides: { '0': { x: 0, y: 0 }},
+            textColors: { cancel_button: 0x000000, save_button: 0xFFFFFF },
+            selected: { auto_chat_checkbox: automaticChat, markov_checkbox: mixSentences },
+            appendedSlots: {
+                chat_text: <textarea autoFocus className="habbo-layout-input-overlay" value={ newText } aria-label={ LocalizeText('bot.skill.chatter.configuration.chat.text') } onChange={ event => setNewText(event.target.value) } />,
+                chat_delay_text: <input className="habbo-layout-input-overlay" type="number" value={ chatDelay } aria-label={ LocalizeText('bot.skill.chatter.configuration.chat.delay') } onChange={ event => setChatDelay(event.target.valueAsNumber || 0) } />
+            },
+            resizable: false
+        } }>
+            <ChatterConfigurationView
+                className="avatar-menu-xml-layout"
+                captions={ {
+                    chat_text: newText || LocalizeText('bot.skill.chatter.configuration.text.placeholder'),
+                    chat_delay_text: chatDelay.toString()
+                } }
+                onAction={ processAction }
+                onClose={ onClose } />
+        </HabboLayoutRuntimeProvider>
+    </ContextMenuView>;
+};

@@ -1,7 +1,7 @@
 import { FC, useCallback, useEffect, useRef } from 'react';
-import { AvatarEditorGridColorItem, CategoryData, IAvatarEditorCategoryModel } from '../../../../api';
-import { AutoGrid } from '../../../../common';
-import { AvatarEditorPaletteSetItem } from './AvatarEditorPaletteSetItemView';
+import { AvatarEditorGridColorItem, CategoryData, CreateLinkEvent, IAvatarEditorCategoryModel } from '../../../../api';
+import { AvatarEditorXmlPaletteItemView } from '../AvatarEditorXmlControls';
+import { useAvatarEditorGridHeight } from '../useAvatarEditorGridHeight';
 
 export interface AvatarEditorPaletteSetViewProps
 {
@@ -16,11 +16,20 @@ export const AvatarEditorPaletteSetView: FC<AvatarEditorPaletteSetViewProps> = p
     const { model = null, category = null, paletteSet = [], paletteIndex = -1 } = props;
     const elementRef = useRef<HTMLDivElement>(null);
 
+    useAvatarEditorGridHeight(elementRef, paletteSet.length, 15, 23);
+
     const selectColor = useCallback((item: AvatarEditorGridColorItem) =>
     {
         const index = paletteSet.indexOf(item);
 
         if(index === -1) return;
+
+        if(item.isDisabled)
+        {
+            CreateLinkEvent('catalog/open/habbo_club');
+
+            return;
+        }
 
         model.selectColor(category.name, index, paletteIndex);
     }, [ model, category, paletteSet, paletteIndex ]);
@@ -33,9 +42,9 @@ export const AvatarEditorPaletteSetView: FC<AvatarEditorPaletteSetViewProps> = p
     }, [ model, category ]);
 
     return (
-        <AutoGrid innerRef={ elementRef } gap={ 1 } columnCount={ 5 } columnMinWidth={ 30 }>
+        <div ref={ elementRef } className="avatar-editor-xml-grid avatar-editor-xml-palette-grid">
             { (paletteSet.length > 0) && paletteSet.map((item, index) =>
-                <AvatarEditorPaletteSetItem key={ index } colorItem={ item } onClick={ event => selectColor(item) } />) }
-        </AutoGrid>
+                <AvatarEditorXmlPaletteItemView key={ index } item={ item } onSelect={ () => selectColor(item) } />) }
+        </div>
     );
 }

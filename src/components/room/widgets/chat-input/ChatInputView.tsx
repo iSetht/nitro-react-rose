@@ -1,18 +1,42 @@
 import { HabboClubLevelEnum, RoomControllerLevel } from '@nitrots/nitro-renderer';
-import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FC, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChatMessageTypeEnum, GetClubMemberLevel, GetConfiguration, GetSessionDataManager, LocalizeText, RoomWidgetUpdateChatInputContentEvent } from '../../../../api';
-import { Text } from '../../../../common';
+import { createTruffleEditable, TruffleEditable } from 'truffle-text/editable';
+import { getTruffle } from 'truffle-text/react';
+import { ChatMessageTypeEnum, CreateLinkEvent, GetClubMemberLevel, GetConfiguration, GetSessionDataManager, LocalizeText, RoomWidgetUpdateChatInputContentEvent } from '../../../../api';
+import { HabboBitmapView, HabboLayoutRuntimeProvider } from '../../../../common/habbo';
 import { useChatInputWidget, useRoom, useSessionInfo, useUiEvent } from '../../../../hooks';
 import { ChatInputStyleSelectorView } from './ChatInputStyleSelectorView';
+import { ChatinputWindowNewView } from './layouts/ChatinputWindowNewView';
+
+const CHAT_INPUT_TEXT_FORMAT = {
+    styleName: 'u_regular',
+    size: 17,
+    bold: false,
+    italic: false,
+    antiAliasType: 'advanced',
+    gridFitType: 'pixel',
+    sharpness: 0,
+    thickness: 0,
+    kerning: false,
+    letterSpacing: 0,
+    leading: 0,
+    color: 0x000000,
+    fidelity: 'auto' as const
+};
 
 export const ChatInputView: FC<{}> = props =>
 {
     const [ chatValue, setChatValue ] = useState<string>('');
-    const { chatStyleId = 0, updateChatStyleId = null } = useSessionInfo();
+    const [ styleSelectorVisible, setStyleSelectorVisible ] = useState(false);
+    const [ helpButtonVisible, setHelpButtonVisible ] = useState(false);
+    const helpHideTimerRef = useRef<number>();
+    const editorHostRef = useRef<HTMLDivElement>();
+    const editorRef = useRef<TruffleEditable>();
+    const { chatStyleId = 0, chatFontSizeMode = 0, updateChatStyleId = null, updateChatFontSizeMode = null } = useSessionInfo();
     const { selectedUsername = '', floodBlocked = false, floodBlockedSeconds = 0, setIsTyping = null, setIsIdle = null, sendChat = null } = useChatInputWidget();
     const { roomSession = null } = useRoom();
-    const inputRef = useRef<HTMLInputElement>();
+    const inputRef = useRef<HTMLTextAreaElement>();
 
     const chatModeIdWhisper = useMemo(() => LocalizeText('widgets.chatinput.mode.whisper'), []);
     const chatModeIdShout = useMemo(() => LocalizeText('widgets.chatinput.mode.shout'), []);
@@ -34,9 +58,12 @@ export const ChatInputView: FC<{}> = props =>
 
     const setInputFocus = useCallback(() =>
     {
-        inputRef.current.focus();
+        const input = inputRef.current;
 
-        inputRef.current.setSelectionRange((inputRef.current.value.length * 2), (inputRef.current.value.length * 2));
+        if(!input) return;
+
+        input.focus();
+        input.setSelectionRange((input.value.length * 2), (input.value.length * 2));
     }, [ inputRef ]);
 
     const checkSpecialKeywordForInput = useCallback(() =>
@@ -119,13 +146,51 @@ export const ChatInputView: FC<{}> = props =>
         setChatValue(value);
     }, [ setIsTyping, setIsIdle ]);
 
+    useLayoutEffect(() =>
+    {
+        const host = editorHostRef.current;
+        const truffle = getTruffle();
+
+        if(!host || !truffle) return;
+
+        const editor = createTruffleEditable(host, truffle, {
+            style: CHAT_INPUT_TEXT_FORMAT,
+            value: '',
+            placeholder: LocalizeText('widgets.chatinput.default'),
+            width: 326,
+            height: 24,
+            background: 'transparent',
+            caretColor: '#000000',
+            ariaLabel: LocalizeText('widgets.chatinput.default'),
+            onInput: value => updateChatInput(value)
+        });
+
+        editor.input.maxLength = maxChatLength;
+        editorRef.current = editor;
+        inputRef.current = editor.input;
+
+        return () =>
+        {
+            if(editorRef.current === editor) editorRef.current = null;
+            if(inputRef.current === editor.input) inputRef.current = null;
+            editor.destroy();
+        };
+    }, [ maxChatLength, updateChatInput ]);
+
+    useEffect(() =>
+    {
+        const editor = editorRef.current;
+
+        if(editor && editor.value !== chatValue) editor.value = chatValue;
+    }, [ chatValue ]);
+
     const onKeyDownEvent = useCallback((event: KeyboardEvent) =>
     {
         if(floodBlocked || !inputRef.current || anotherInputHasFocus()) return;
 
         if(document.activeElement !== inputRef.current) setInputFocus();
 
-        const value = (event.target as HTMLInputElement).value;
+        const value = inputRef.current.value;
 
         switch(event.key)
         {
@@ -135,6 +200,7 @@ export const ChatInputView: FC<{}> = props =>
                 return;
             case 'NumpadEnter':
             case 'Enter':
+                event.preventDefault();
                 sendChatValue(value, event.shiftKey);
                 return;
             case 'Backspace':
@@ -187,9 +253,9 @@ export const ChatInputView: FC<{}> = props =>
                 if(GetSessionDataManager().hasSecurity(RoomControllerLevel.MODERATOR))
                 {
                     styleIds.push(style.styleId);
-
-                    continue;
                 }
+
+                continue;
             }
 
             if(GetConfiguration<number[]>('chat.styles.disabled').indexOf(style.styleId) >= 0) continue;
@@ -224,25 +290,61 @@ export const ChatInputView: FC<{}> = props =>
         }
     }, [ onKeyDownEvent ]);
 
-    useEffect(() =>
+    useEffect(() => () =>
     {
-        if(!inputRef.current) return;
+        if(helpHideTimerRef.current !== undefined) window.clearTimeout(helpHideTimerRef.current);
+    }, []);
 
-        inputRef.current.parentElement.dataset.value = chatValue;
-    }, [ chatValue ]);
+    const showHelpButton = () =>
+    {
+        if(helpHideTimerRef.current !== undefined) window.clearTimeout(helpHideTimerRef.current);
+
+        setHelpButtonVisible(true);
+    };
+
+    const hideHelpButton = () =>
+    {
+        if(helpHideTimerRef.current !== undefined) window.clearTimeout(helpHideTimerRef.current);
+
+        helpHideTimerRef.current = window.setTimeout(() => setHelpButtonVisible(false), 400);
+    };
 
     if(!roomSession || roomSession.isSpectator) return null;
 
-    return (
-        createPortal(
-            <div className="nitro-chat-input-container">
-                <div className="input-sizer align-items-center">
-                    { !floodBlocked &&
-                    <input ref={ inputRef } type="text" className="chat-input" placeholder={ LocalizeText('widgets.chatinput.default') } value={ chatValue } maxLength={ maxChatLength } onChange={ event => updateChatInput(event.target.value) } onMouseDown={ event => setInputFocus() } /> }
-                    { floodBlocked &&
-                    <Text variant="danger">{ LocalizeText('chat.input.alert.flood', [ 'time' ], [ floodBlockedSeconds.toString() ]) } </Text> }
-                </div>
-                <ChatInputStyleSelectorView chatStyleId={ chatStyleId } chatStyleIds={ chatStyleIds } selectChatStyleId={ updateChatStyleId } />
-            </div>, document.getElementById('toolbar-chat-input-container'))
-    );
+    const controller = {
+        textColors: { chat_input: 0x000000 },
+        rootSize: { width: 475, height: 100 },
+        geometryOverrides: { bubblecont: { width: 475 }}
+    };
+
+    return createPortal(
+        <div className="xml-chat-input-window" onMouseEnter={ showHelpButton } onMouseLeave={ hideHelpButton }>
+            <HabboLayoutRuntimeProvider controller={ controller }>
+                <ChatinputWindowNewView
+                    slots={ {
+                        chat_input: !floodBlocked ? <div ref={ editorHostRef } className="xml-chat-input-editor" /> : null,
+                        style_bg: <HabboBitmapView assetName="common_chat_style_block" stretchedX={ false } stretchedY={ false } />,
+                        style_icon: <HabboBitmapView assetName="common_chat_styles" stretchedX={ false } stretchedY={ false } pivotPoint="center" />
+                    } }
+                    visibility={ {
+                        chat_input: !floodBlocked,
+                        block_text: floodBlocked,
+                        helpbutton: helpButtonVisible,
+                        chatstyles_menu: false
+                    } }
+                    captions={ { block_text: LocalizeText('chat.input.alert.flood', [ 'time' ], [ floodBlockedSeconds.toString() ]) } }
+                    onAction={ name =>
+                    {
+                        if(name === 'styles') setStyleSelectorVisible(current => !current);
+                        if(name === 'helpbutton') CreateLinkEvent('habbopages/chat/commands');
+                    } } />
+            </HabboLayoutRuntimeProvider>
+            <ChatInputStyleSelectorView
+                visible={ styleSelectorVisible }
+                chatStyleId={ chatStyleId }
+                chatStyleIds={ chatStyleIds }
+                chatFontSizeMode={ chatFontSizeMode }
+                selectChatStyleId={ updateChatStyleId }
+                selectChatFontSizeMode={ updateChatFontSizeMode } />
+        </div>, document.getElementById('toolbar-chat-input-container'));
 }

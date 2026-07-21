@@ -1,68 +1,140 @@
 .nitro-toolbar {
     position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: $toolbar-height;
     z-index: $toolbar-zindex;
-    pointer-events: all;
-    background: rgba($dark, 0.95);
-    box-shadow: inset 0px 5px lighten(rgba($dark, 0.6), 2.5),
-        inset 0 -4px darken(rgba($dark, 0.6), 4);
+    inset: 0;
+    pointer-events: none;
 
-    .navigation-item {
-        position: relative;
+    .xml-toolbar-bottom-left {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 54px;
+    }
 
-        &.item-avatar {
-            width: 50px;
-            height: 45px;
-            overflow: hidden;
-    
-            .avatar-image {
-                margin-left: -5px;
-                margin-top: 25px;
-            }
+    .xml-toolbar-background {
+        position: absolute;
+        z-index: 0;
+        left: -10px;
+        bottom: -3px;
+        pointer-events: none;
+    }
+
+    .xml-toolbar-main {
+        position: absolute;
+        z-index: 1;
+        left: 0;
+        bottom: 0;
+        pointer-events: auto;
+    }
+
+    .xml-toolbar-submenu {
+        position: absolute;
+        z-index: 2;
+        left: 3px;
+        bottom: 46px;
+        pointer-events: auto;
+
+        &.is-hidden {
+            visibility: hidden;
+            pointer-events: none;
         }
 
-        &:hover {
-            -webkit-transform: translate(-1px, -1px);
-            transform: translate(-1px, -1px);
-            filter: drop-shadow(2px 2px 0 rgba($black, 0.8));
+        [data-habbo-node-name$="_icon_grey"] {
+            pointer-events: none;
         }
 
-        &.active,
-        &:active {
-            -webkit-transform: unset;
-            transform: unset;
-            filter: none;
+        [data-habbo-state="hovering"] > .habbo-layout-node-children > [data-habbo-node-name$="_icon_grey"],
+        [data-habbo-state="pressed"] > .habbo-layout-node-children > [data-habbo-node-name$="_icon_grey"] {
+            display: none;
         }
     }
 
-    #toolbar-chat-input-container {
+    .toolbar-unseen-counter,
+    .toolbar-new-items-label {
+        position: absolute;
+        top: 0;
+        right: 0;
+        pointer-events: none;
+
+        &.is-hidden {
+            visibility: hidden;
+        }
+    }
+
+    .toolbar-submenu-counter {
+        top: 5px;
+        right: 5px;
+    }
+
+    .toolbar-me-menu-avatar,
+    .toolbar-me-menu-avatar canvas {
+        position: absolute;
+        inset: 0;
+        width: 44px;
+        height: 41px;
+        image-rendering: pixelated;
+        pointer-events: none;
+    }
+
+    .toolbar-me-menu-avatar-etching {
+        transform: translate(1px, 1px);
+        opacity: #{72 / 255};
+    }
+
+    [data-habbo-node-name="MEMENU"][data-habbo-state="hovering"] .toolbar-me-menu-avatar-etching {
+        transform: translate(2px, 2px);
+        opacity: #{128 / 255};
+    }
+
+    [data-habbo-node-name="MEMENU"][data-habbo-state="pressed"] .toolbar-me-menu-avatar-etching {
+        transform: translate(-1px, -1px);
+        opacity: #{72 / 255};
+    }
+
+    .toolbar-chat-input {
+        position: absolute;
+        z-index: 2;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 104px;
+        pointer-events: none;
 
         @include media-breakpoint-down(sm) {
-            width: 0px;
-            height: 0px;
+            height: 160px;
         }
     }
-}
 
-.nitro-toolbar-me {
-    position: absolute;
-    bottom: 60px;
-    left: 15px;
-    z-index: $toolbar-memenu-zindex;
-    background: rgba(20, 20, 20, .95);
-    border: 1px solid #101010;
-    box-shadow: inset 2px 2px rgba(255, 255, 255, .1), inset -2px -2px rgba(255, 255, 255, .1);
-    border-radius: $border-radius;
+    .toolbar-friend-bar {
+        position: absolute;
+        z-index: 2;
+        right: 0;
+        bottom: 1px;
+        height: 48px;
+        pointer-events: none;
+    }
 
-    .navigation-item {
-        transition: filter .2s ease-out;
-        filter: grayscale(1);
+    .toolbar-right {
+        position: absolute;
+        z-index: 2;
+        right: 0;
+        bottom: 0;
+        height: $toolbar-height;
+        pointer-events: auto;
 
-        &:hover {
-            filter: grayscale(0) drop-shadow(2px 2px 0 rgba($black, 0.8));
+        .navigation-item {
+            position: relative;
+
+            &:hover {
+                transform: translate(-1px, -1px);
+                filter: drop-shadow(2px 2px 0 rgba($black, .8));
+            }
+
+            &:active {
+                transform: none;
+                filter: none;
+            }
         }
     }
 }
@@ -70,8 +142,8 @@
 .toolbar-icon-animation {
     position: absolute;
     object-fit: cover;
-    height: auto;
     width: auto;
+    height: auto;
     max-width: 120px;
     max-height: 150px;
     z-index: 500;

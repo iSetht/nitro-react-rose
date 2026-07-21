@@ -1,0 +1,213 @@
+.group-members-xml-controller {
+    position: relative;
+    width: 352px;
+    height: 431px;
+
+    canvas {
+        display: block;
+        max-width: none;
+    }
+}
+
+.group-members-layout {
+    [data-habbo-node-name='group_logo'] > .habbo-layout-slot,
+    [data-habbo-node-name='searching_icon'] > .habbo-layout-slot,
+    [data-habbo-node-name='avatar_image'] > .habbo-layout-slot {
+        overflow: visible;
+    }
+}
+
+.group-members-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 39px;
+    height: 39px;
+}
+
+.group-members-search-input {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border: 1px solid #000;
+    background: #fff;
+
+    > input {
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 1px 3px;
+        border: 0;
+        outline: 0;
+        color: transparent;
+        caret-color: #000;
+        background: transparent;
+    }
+}
+
+.group-members-search-text {
+    position: absolute;
+    z-index: 1;
+    top: 4px;
+    right: 5px;
+    left: 5px;
+    overflow: hidden;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.group-members-layout [data-habbo-node-name='type_drop_menu'] > .habbo-layout-slot > .inventory-select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+
+    > .habbo-skin-view {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        pointer-events: none;
+    }
+
+    .inventory-select-text {
+        position: absolute;
+        top: 4px;
+        left: 5px;
+        width: 215px;
+        height: 17px;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .inventory-select-toggle {
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+    }
+}
+
+.group-members-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 164px);
+    grid-auto-rows: 35px;
+    gap: 5px;
+    width: 333px;
+    height: 277px;
+    overflow: hidden;
+}
+
+.group-members-entry,
+.group-members-empty-entry {
+    position: relative;
+    width: 164px;
+    height: 35px;
+}
+
+.group-members-entry {
+    cursor: pointer;
+
+    [data-habbo-node-name='action_link_region'],
+    [data-habbo-node-name='remove_region'] {
+        cursor: pointer;
+    }
+}
+
+.group-members-avatar {
+    position: relative;
+    width: 33px;
+    height: 47px;
+    overflow: hidden;
+    pointer-events: none;
+
+    .avatar-image {
+        position: absolute;
+        top: 2px;
+        right: 0;
+        bottom: auto;
+        left: 0;
+        width: 33px;
+        height: 47px;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+}
+
+.group-members-entry [data-habbo-node-name='admin_container'],
+.group-members-entry [data-habbo-node-name='icon_owner'] {
+    transform: translateY(2px);
+}
+
+.group-members-action-text {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+    height: 100%;
+}
+
+.group-members-remove-button {
+    width: 17px;
+    height: 18px;
+
+    canvas {
+        width: 17px !important;
+        height: 18px !important;
+    }
+}
+
+.group-members-user-name {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.group-members-page-input {
+    position: relative;
+    box-sizing: border-box;
+    width: 21px;
+    height: 17px;
+
+    > div {
+        position: absolute;
+        z-index: 1;
+        top: -1px;
+        left: 2px;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    > input {
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0 2px;
+        border: 0;
+        outline: 0;
+        color: transparent;
+        caret-color: #000;
+        background: transparent;
+    }
+}
+
+.group-members-confirm-layout,
+.group-members-alert-layout {
+    canvas {
+        display: block;
+        max-width: none;
+    }
+}

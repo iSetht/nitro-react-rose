@@ -1,67 +1,244 @@
-.user-profile {
-    width: $user-profile-width;
-    height: $user-profile-height;
+.user-profile-xml-controller {
+    position: relative;
+    width: 521px;
+    height: 537px;
 
-    .user-container {
-        border-right: 1px solid gray;
+    .user-profile-layout {
+        canvas {
+            display: block;
+            max-width: none;
+        }
 
-        .avatar-container {
-            width: 75px;
-            height: 120px;
+        [data-habbo-node-name='avatar_image'] > .habbo-layout-slot,
+        [data-habbo-node-name^='badge_'] > .habbo-layout-slot,
+        [data-habbo-node-name$='_head'] > .habbo-layout-slot {
+            overflow: visible;
         }
     }
 
-    .rooms-button-container {
-        border-top: 1px solid gray;
-        border-bottom: 1px solid gray;
+    .user-profile-xml-avatar {
+        position: relative;
+        width: 34px;
+        height: 84px;
+        overflow: visible;
+        pointer-events: none;
+
+        .avatar-image {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            width: 90px;
+            height: 130px;
+            transform: translateX(-50%);
+            background-position: center -8px;
+        }
     }
 
-    .user-relationship {
-        height: 25px;
+    .user-profile-badge {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+    }
 
-        .avatar-image-container {
-            width: 50px;
-            height: 50px;
+    .user-profile-relationship-head {
+        width: 33px;
+        height: 34px;
+        background-position: center;
+    }
 
-            .avatar-image {
-                top: 20px;
-                right: -8pxpx;
+    .user-profile-groups-list {
+        display: flex;
+        flex-direction: column;
+        width: 62px;
+        min-height: 100%;
+    }
+
+    .user-profile-group-entry {
+        flex: 0 0 60px;
+
+        [data-habbo-node-name='group_pic_bitmap'] > .habbo-layout-slot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    }
+
+    .user-profile-group-details {
+        box-sizing: border-box;
+        width: 343px;
+        height: 214px;
+        overflow: hidden;
+    }
+
+    .user-profile-group-xml-details {
+        position: relative;
+        box-sizing: border-box;
+        width: 343px;
+        height: 214px;
+        overflow: hidden;
+        border: 1px solid #5a5a5a;
+        border-radius: 8px;
+        background: #c7c7c7;
+
+        > div,
+        > button {
+            position: absolute;
+        }
+
+        button {
+            margin: 0;
+            padding: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            cursor: pointer;
+
+            canvas {
+                display: block;
             }
         }
     }
 
-    .user-relationship-count {
-        margin-top: 2px;
-        margin-left: 5px;
-        color: #939392 !important;
+    .user-profile-group-name {
+        top: 8px;
+        height: 16px;
     }
 
-    .user-groups-container {
+    .user-profile-group-type {
+        top: 9px;
+        left: 107px;
+        width: 16px;
+        height: 16px;
 
-        .layout-grid-item {
-            width: 50px;
+        canvas { width: 16px !important; height: 16px !important; }
+    }
+
+    .user-profile-group-decorate {
+        top: 9px;
+        left: 125px;
+        width: 15px;
+        height: 16px;
+
+        canvas { width: 15px !important; height: 15px !important; }
+    }
+
+    .user-profile-group-created {
+        top: 26px;
+        left: 103px;
+        height: 15px;
+    }
+
+    .user-profile-group-logo {
+        top: 14px;
+        left: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 85px;
+        height: 85px;
+
+        .badge-image {
+            transform: scale(2);
+            image-rendering: pixelated;
         }
     }
 
-    .no-group-spritesheet {
-        background: transparent url('@/assets/images/groups/no-group-spritesheet.png') no-repeat;
+    .user-profile-group-description {
+        top: 42px;
+        left: 103px;
+        width: 215px;
+        height: 55px;
+        overflow-y: auto;
+        scrollbar-width: none;
 
-        &.image-1 {
-            width: 95px;
-            height: 136px;
-            background-position: -3px -3px;
+        &::-webkit-scrollbar {
+            display: none;
         }
-        
-        &.image-2 {
-            width: 95px;
-            height: 136px;
-            background-position: -104px -3px;
+    }
+
+    .user-profile-group-action {
+        left: 53px;
+        height: 16px;
+        transform: translateX(-50%);
+
+        &.members { top: 103px; }
+        &.pending { top: 121px; }
+        &.dynamic { left: 53px; }
+    }
+
+    .user-profile-group-link {
+        left: 103px;
+        height: 16px;
+
+        &.room { top: 103px; }
+        &.furni { top: 121px; }
+        &.popular { top: 139px; }
+        &.forum { top: 157px; }
+    }
+
+    .user-profile-group-membership-icon {
+        top: 183px;
+        left: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+    }
+
+    .user-profile-group-membership-text {
+        top: 184px;
+        left: 84px;
+    }
+
+    .user-profile-group-button {
+        top: 179px;
+        left: 99px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 160px;
+        height: 29px;
+        border: 1px solid #28768d !important;
+        border-radius: 3px;
+        background: #4594ad !important;
+
+        &.wide {
+            left: 49px;
+            width: 260px;
         }
-        
-        &.image-3 {
-            width: 95px;
-            height: 136px;
-            background-position: -205px -3px;
+    }
+
+    .user-profile-blocked-message {
+        display: block;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+    }
+}
+
+.user-profile-badge-details {
+    position: fixed;
+    z-index: 10000;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+
+    .user-profile-badge-details-anchor {
+        width: 0 !important;
+        height: 0 !important;
+        background: none !important;
+
+        .badge-information {
+            display: block;
+            top: 0;
         }
-    }    
+    }
 }

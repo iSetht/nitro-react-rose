@@ -1,100 +1,288 @@
-import { GroupAdminGiveComposer, GroupAdminTakeComposer, GroupConfirmMemberRemoveEvent, GroupConfirmRemoveMemberComposer, GroupMemberParser, GroupMembersComposer, GroupMembersEvent, GroupMembershipAcceptComposer, GroupMembershipDeclineComposer, GroupMembersParser, GroupRank, GroupRemoveMemberComposer, ILinkEventTracker } from '@nitrots/nitro-renderer';
-import { FC, useCallback, useEffect, useState } from 'react';
-import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
+import { GroupAdminGiveComposer, GroupAdminTakeComposer, GroupConfirmMemberRemoveEvent, GroupConfirmRemoveMemberComposer, GroupMemberParser, GroupMembersComposer, GroupMembersEvent, GroupMembersParser, GroupMembershipAcceptComposer, GroupMembershipDeclineComposer, GroupMembershipRequestedMessageEvent, GroupRank, GroupRemoveMemberComposer, GuildMemberMgmtFailedMessageEvent, ILinkEventTracker } from '@nitrots/nitro-renderer';
+import { HABBO_STYLES } from 'truffle-text';
+import { FC, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AddEventLinkTracker, GetSessionDataManager, GetUserProfile, LocalizeText, RemoveLinkEventTracker, SendMessageComposer } from '../../../api';
-import { Base, Button, Column, Flex, Grid, LayoutAvatarImageView, LayoutBadgeImageView, NitroCardContentView, NitroCardHeaderView, NitroCardView, Text } from '../../../common';
-import { useMessageEvent, useNotification } from '../../../hooks';
+import { DraggableWindow, LayoutAvatarImageView, LayoutBadgeImageView } from '../../../common';
+import { HabboBitmapView, HabboLayoutRuntimeProvider, resolveWindowType, SkinRegistryView } from '../../../common/habbo';
+import { useMessageEvent } from '../../../hooks';
+import { TruffleTextView } from '../../../truffle';
+import { InventorySelectView } from '../../inventory/views/controls/InventoryFlashControls';
+import { GroupInfoWindowView, GroupInfoWindowViewSlot } from '../layouts/GroupInfoWindowView';
+import { HabboWindowAlertView, HabboWindowAlertViewSlot } from '../layouts/HabboWindowAlertView';
+import { HabboWindowConfirmView, HabboWindowConfirmViewSlot } from '../layouts/HabboWindowConfirmView';
+import { MemberEntryView, MemberEntryViewSlot } from '../layouts/MemberEntryView';
 
-export const GroupMembersView: FC<{}> = props =>
+const SEARCH_DELAY = 1000;
+const REQUEST_RATE_LIMIT = 500;
+
+interface DialogState
 {
-    const [ groupId, setGroupId ] = useState<number>(-1);
-    const [ levelId, setLevelId ] = useState<number>(-1);
-    const [ membersData, setMembersData ] = useState<GroupMembersParser>(null);
-    const [ pageId, setPageId ] = useState<number>(-1);
-    const [ totalPages, setTotalPages ] = useState<number>(0);
-    const [ searchQuery, setSearchQuery ] = useState<string>('');
-    const [ removingMemberName, setRemovingMemberName ] = useState<string>(null);
-    const { showConfirm = null } = useNotification();
+    title: string;
+    description: string;
+}
 
-    const getRankDescription = (member: GroupMemberParser) =>
+interface KickConfirmationState extends DialogState
+{
+    groupId: number;
+    userId: number;
+}
+
+const LoadingIconView: FC = () =>
+{
+    const [ style, setStyle ] = useState(23);
+    const skin = resolveWindowType('icon', String(style));
+
+    useEffect(() =>
     {
-        if(member.rank === GroupRank.OWNER) return 'group.members.owner';
-        
-        if(membersData.admin)
+        const interval = window.setInterval(() => setStyle(current => current >= 26 ? 23 : current + 1), 160);
+
+        return () => window.clearInterval(interval);
+    }, []);
+
+    if(!skin?.registryId || !skin.layout) return null;
+
+    return <SkinRegistryView registryId={ skin.registryId } layout={ skin.layout } state="default" template={ `icon_${ style }` } />;
+};
+
+interface SearchInputViewProps
+{
+    value: string;
+    placeholder: string;
+    onChange: (value: string) => void;
+}
+
+const SearchInputView: FC<SearchInputViewProps> = ({ value, placeholder, onChange }) =>
+{
+    return <div className="group-members-search-input">
+        <div className="group-members-search-text" aria-hidden="true">
+            <TruffleTextView text={ value || placeholder } format="u_regular" color={ 0x000000 } />
+        </div>
+        <input aria-label={ placeholder } value={ value } onChange={ event => onChange(event.target.value) } />
+    </div>;
+};
+
+interface PageInputViewProps
+{
+    value: string;
+    onChange: (value: string) => void;
+    onCommit: () => void;
+}
+
+const PageInputView: FC<PageInputViewProps> = ({ value, onChange, onCommit }) =>
+{
+    const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) =>
+    {
+        if(event.key !== 'Enter') return;
+
+        event.preventDefault();
+        onCommit();
+    };
+
+    return <div className="group-members-page-input">
+        <div aria-hidden="true"><TruffleTextView text={ value } format="u_regular" color={ 0x000000 } /></div>
+        <input inputMode="numeric" value={ value } onChange={ event => onChange(event.target.value.replace(/\D/g, '')) } onBlur={ onCommit } onKeyDown={ onKeyDown } />
+    </div>;
+};
+
+interface MemberEntryProps
+{
+    member: GroupMemberParser;
+    data: GroupMembersParser;
+    onRefresh: () => void;
+    onKick: (member: GroupMemberParser) => void;
+}
+
+const MemberEntry: FC<MemberEntryProps> = ({ member, data, onRefresh, onKick }) =>
+{
+    const [ actionHovering, setActionHovering ] = useState(false);
+    const [ removeState, setRemoveState ] = useState<'off' | 'over' | 'down'>('off');
+    const isSelf = member.id === GetSessionDataManager().userId;
+    const isOwner = member.rank === GroupRank.OWNER;
+    const isAdmin = member.rank === GroupRank.ADMIN;
+    const isMember = member.rank !== GroupRank.REQUESTED && member.rank !== GroupRank.DELETED;
+    const canManage = data.admin;
+    const actionVisible = !isSelf && canManage;
+    const removeVisible = !isOwner && !isSelf && canManage;
+    const actionKey = isOwner
+        ? 'group.members.owner'
+        : isAdmin
+            ? 'group.members.removerights'
+            : member.rank === GroupRank.REQUESTED
+                ? 'group.members.accept'
+                : 'group.members.giverights';
+    const actionEnabled = !isOwner;
+    const actionFormat = useMemo(() => actionEnabled ? { ...HABBO_STYLES.u_tool_tip, underline: true } : HABBO_STYLES.u_tool_tip, [ actionEnabled ]);
+    const slots: Partial<Record<MemberEntryViewSlot, ReactNode>> = {
+        avatar_image: <div className="group-members-avatar"><LayoutAvatarImageView figure={ member.figure } headOnly direction={ 2 } /></div>,
+        user_name_txt: <div className="group-members-user-name"><TruffleTextView text={ member.name } format="u_bold" color={ 0x000000 } /></div>,
+        action_link: <div className="group-members-action-text"><TruffleTextView text={ LocalizeText(actionKey) } format={ actionFormat } color={ actionHovering ? 0x2AA1FC : 0x000000 } /></div>,
+        remove_region: <div
+            className="group-members-remove-button"
+            title={ LocalizeText(member.rank === GroupRank.REQUESTED ? 'group.members.reject' : 'group.members.kick') }
+            onMouseEnter={ () => setRemoveState('over') }
+            onMouseLeave={ () => setRemoveState('off') }
+            onMouseDown={ () => setRemoveState('down') }
+            onMouseUp={ () => setRemoveState('over') }>
+            <HabboBitmapView assetName={ `\${image.library.url}guilds/icon_close_${ removeState }.png` } alt="" stretchedX={ false } stretchedY={ false } />
+        </div>
+    };
+    const visibility: Partial<Record<MemberEntryViewSlot, boolean>> = {
+        action_link_region: actionVisible,
+        admin_container: isAdmin || canManage,
+        icon_admin_off: isMember && (actionHovering ? !isAdmin : isAdmin),
+        icon_admin_over: isMember && (actionHovering ? isAdmin : !isAdmin),
+        icon_owner: isOwner,
+        block_region: false,
+        remove_region: removeVisible,
+        icon_close_off: removeState === 'off',
+        icon_close_over: removeState === 'over',
+        icon_close_down: removeState === 'down',
+        member_since_txt: !actionVisible && !!member.joinedAt
+    };
+    const captions: Partial<Record<MemberEntryViewSlot, string>> = {
+        action_link: LocalizeText(actionKey),
+        member_since_txt: LocalizeText('group.members.since', [ 'date' ], [ member.joinedAt ])
+    };
+    const updateHoverState = (event: ReactMouseEvent<HTMLDivElement>) =>
+    {
+        const target = event.target as HTMLElement;
+
+        setActionHovering(!!target.closest('[data-habbo-node-name="action_link_region"]'));
+    };
+    const clearHoverState = (event: ReactMouseEvent<HTMLDivElement>) =>
+    {
+        if(event.currentTarget.contains(event.relatedTarget as Node)) return;
+
+        setActionHovering(false);
+        setRemoveState('off');
+    };
+    const onAction = (name: string, event: ReactMouseEvent<HTMLElement>) =>
+    {
+        if(name === 'remove_region')
         {
-            if(member.rank === GroupRank.ADMIN) return 'group.members.removerights';
+            event.stopPropagation();
 
-            if(member.rank === GroupRank.MEMBER) return 'group.members.giverights';
-        }
-
-        return '';
-    }
-
-    const refreshMembers = useCallback(() =>
-    {
-        if((groupId === -1) || (levelId === -1) || (pageId === -1)) return;
-
-        SendMessageComposer(new GroupMembersComposer(groupId, pageId, searchQuery, levelId));
-    }, [ groupId, levelId, pageId, searchQuery ]);
-
-    const toggleAdmin = (member: GroupMemberParser) =>
-    {
-        if(!membersData.admin || (member.rank === GroupRank.OWNER)) return;
-        
-        if(member.rank !== GroupRank.ADMIN) SendMessageComposer(new GroupAdminGiveComposer(membersData.groupId, member.id));
-        else SendMessageComposer(new GroupAdminTakeComposer(membersData.groupId, member.id));
-
-        refreshMembers();
-    }
-
-    const acceptMembership = (member: GroupMemberParser) =>
-    {
-        if(!membersData.admin || (member.rank !== GroupRank.REQUESTED)) return;
-        
-        SendMessageComposer(new GroupMembershipAcceptComposer(membersData.groupId, member.id));
-
-        refreshMembers();
-    }
-
-    const removeMemberOrDeclineMembership = (member: GroupMemberParser) =>
-    {
-        if(!membersData.admin) return;
-
-        if(member.rank === GroupRank.REQUESTED)
-        {
-            SendMessageComposer(new GroupMembershipDeclineComposer(membersData.groupId, member.id));
-
-            refreshMembers();
+            if(member.rank === GroupRank.REQUESTED)
+            {
+                SendMessageComposer(new GroupMembershipDeclineComposer(data.groupId, member.id));
+                onRefresh();
+            }
+            else onKick(member);
 
             return;
         }
-        
-        setRemovingMemberName(member.name);
-        SendMessageComposer(new GroupConfirmRemoveMemberComposer(membersData.groupId, member.id));
-    }
+
+        if(name !== 'action_link_region') return;
+
+        event.stopPropagation();
+        if(!actionEnabled) return;
+
+        if(isAdmin) SendMessageComposer(new GroupAdminTakeComposer(data.groupId, member.id));
+        else if(member.rank === GroupRank.REQUESTED) SendMessageComposer(new GroupMembershipAcceptComposer(data.groupId, member.id));
+        else SendMessageComposer(new GroupAdminGiveComposer(data.groupId, member.id));
+
+        onRefresh();
+    };
+
+    return <div className="group-members-entry" onMouseOver={ updateHoverState } onMouseOut={ clearHoverState } onClick={ () => GetUserProfile(member.id) }>
+        <MemberEntryView slots={ slots } visibility={ visibility } captions={ captions } onAction={ onAction } />
+    </div>;
+};
+
+export const GroupMembersView: FC = () =>
+{
+    const [ groupId, setGroupId ] = useState(-1);
+    const [ membersData, setMembersData ] = useState<GroupMembersParser>(null);
+    const [ levelId, setLevelId ] = useState(0);
+    const [ searchQuery, setSearchQuery ] = useState('');
+    const [ pageInput, setPageInput ] = useState('1');
+    const [ searching, setSearching ] = useState(false);
+    const [ confirmation, setConfirmation ] = useState<KickConfirmationState>(null);
+    const [ pendingKick, setPendingKick ] = useState<{ groupId: number; userId: number; userName: string }>(null);
+    const [ alert, setAlert ] = useState<DialogState>(null);
+    const [ membersRevision, setMembersRevision ] = useState(0);
+    const openGroupIdRef = useRef(-1);
+    const lastRequestAtRef = useRef(0);
+    const requestMembers = useCallback((page: number, query = searchQuery, level = levelId, bypassRateLimit = false) =>
+    {
+        if(groupId < 0) return;
+
+        const now = Date.now();
+
+        if(!bypassRateLimit && (now - lastRequestAtRef.current < REQUEST_RATE_LIMIT)) return;
+
+        lastRequestAtRef.current = now;
+        setSearching(true);
+        SendMessageComposer(new GroupMembersComposer(groupId, page, query, level));
+    }, [ groupId, levelId, searchQuery ]);
+    const close = useCallback(() =>
+    {
+        openGroupIdRef.current = -1;
+        setGroupId(-1);
+        setMembersData(null);
+        setSearching(false);
+        setPendingKick(null);
+        setConfirmation(null);
+    }, []);
 
     useMessageEvent<GroupMembersEvent>(GroupMembersEvent, event =>
     {
         const parser = event.getParser();
 
+        if(parser.groupId !== openGroupIdRef.current) return;
+
         setMembersData(parser);
-        setLevelId(parser.level);
-        setTotalPages(Math.ceil(parser.totalMembersCount / parser.pageSize));
+        setMembersRevision(current => current + 1);
+        setLevelId(parser.level >= 0 && parser.level <= (parser.admin ? 2 : 1) ? parser.level : 0);
+        setSearchQuery(parser.query || '');
+        setPageInput(String(parser.pageIndex + 1));
+        setSearching(false);
     });
 
     useMessageEvent<GroupConfirmMemberRemoveEvent>(GroupConfirmMemberRemoveEvent, event =>
     {
         const parser = event.getParser();
 
-        showConfirm(LocalizeText(((parser.furnitureCount > 0) ? 'group.kickconfirm.desc' : 'group.kickconfirm_nofurni.desc'), [ 'user', 'amount' ], [ removingMemberName, parser.furnitureCount.toString() ]), () =>
-        {
-            SendMessageComposer(new GroupRemoveMemberComposer(membersData.groupId, parser.userId));
+        if(!pendingKick || parser.userId !== pendingKick.userId) return;
 
-            refreshMembers();
-        }, null);
-            
-        setRemovingMemberName(null);
+        const hasFurniture = parser.furnitureCount > 0;
+
+        setConfirmation({
+            groupId: pendingKick.groupId,
+            userId: pendingKick.userId,
+            title: LocalizeText('group.kickconfirm.title'),
+            description: LocalizeText(hasFurniture ? 'group.kickconfirm.desc' : 'group.kickconfirm_nofurni.desc', hasFurniture ? [ 'amount', 'user' ] : [ 'user' ], hasFurniture ? [ parser.furnitureCount.toString(), pendingKick.userName ] : [ pendingKick.userName ])
+        });
     });
+
+    useMessageEvent<GuildMemberMgmtFailedMessageEvent>(GuildMemberMgmtFailedMessageEvent, event =>
+    {
+        const parser = event.getParser();
+
+        setAlert({
+            title: LocalizeText('group.membermgmt.fail.title'),
+            description: LocalizeText(`group.membermgmt.fail.${ parser.reason }`)
+        });
+
+        if(parser.guildId === openGroupIdRef.current && membersData) requestMembers(membersData.pageIndex, undefined, undefined, true);
+    });
+
+    useMessageEvent<GroupMembershipRequestedMessageEvent>(GroupMembershipRequestedMessageEvent, event =>
+    {
+        const parser = event.getParser();
+
+        if(parser.groupId === openGroupIdRef.current && membersData) requestMembers(membersData.pageIndex, undefined, undefined, true);
+    });
+
+    useEffect(() =>
+    {
+        if(groupId < 0 || !membersData || searchQuery === (membersData.query || '')) return;
+
+        setSearching(true);
+        const timeout = window.setTimeout(() => requestMembers(0, searchQuery), SEARCH_DELAY);
+
+        return () => window.clearTimeout(timeout);
+    }, [ groupId, membersData, requestMembers, searchQuery ]);
 
     useEffect(() =>
     {
@@ -102,15 +290,26 @@ export const GroupMembersView: FC<{}> = props =>
             linkReceived: (url: string) =>
             {
                 const parts = url.split('/');
-        
-                if(parts.length < 2) return;
-        
-                const groupId = (parseInt(parts[1]) || -1);
-                const levelId = (parseInt(parts[2]) || 3);
-                
-                setGroupId(groupId);
-                setLevelId(levelId);
-                setPageId(0);
+                const nextGroupId = Number(parts[1]);
+                const requestedLevel = Number(parts[2]);
+                const nextLevel = Number.isFinite(requestedLevel) ? requestedLevel : 3;
+
+                if(!Number.isFinite(nextGroupId) || nextGroupId <= 0) return;
+
+                if(openGroupIdRef.current === nextGroupId)
+                {
+                    close();
+                    return;
+                }
+
+                openGroupIdRef.current = nextGroupId;
+                lastRequestAtRef.current = Date.now();
+                setGroupId(nextGroupId);
+                setLevelId(nextLevel);
+                setSearchQuery('');
+                setMembersData(null);
+                setSearching(true);
+                SendMessageComposer(new GroupMembersComposer(nextGroupId, 0, '', nextLevel));
             },
             eventUrlPrefix: 'group-members/'
         };
@@ -118,93 +317,119 @@ export const GroupMembersView: FC<{}> = props =>
         AddEventLinkTracker(linkTracker);
 
         return () => RemoveLinkEventTracker(linkTracker);
-    }, []);
+    }, [ close ]);
 
-    useEffect(() =>
+    const totalPages = membersData ? Math.max(1, Math.ceil(membersData.totalMembersCount / membersData.pageSize)) : 1;
+    const searchOptions = [
+        { value: 0, label: LocalizeText('group.members.search.all') },
+        { value: 1, label: LocalizeText('group.members.search.admins') },
+        ...(membersData?.admin ? [ { value: 2, label: LocalizeText('group.members.search.pending') } ] : [])
+    ];
+    const navigateToInputPage = () =>
     {
-        setPageId(0);
-    }, [ groupId, levelId, searchQuery ]);
+        const requested = Number(pageInput);
+        const page = Math.max(1, Math.min(Number.isFinite(requested) ? Math.trunc(requested) : 1, totalPages));
 
-    useEffect(() =>
-    {
-        if((groupId === -1) || (levelId === -1) || (pageId === -1)) return;
+        setPageInput(String(page));
+        requestMembers(page - 1);
+    };
+    const pageInfo = LocalizeText('group.members.pageinfo');
+    const pageParts = pageInfo.split('%page%');
+    const captions: Partial<Record<GroupInfoWindowViewSlot, string>> = membersData ? {
+        groups_info_window: LocalizeText('group.members.title', [ 'groupName' ], [ membersData.groupTitle ]),
+        pagina_text_start: pageParts.length === 2 ? pageParts[0].replace('%amount%', String(membersData.totalMembersCount)) : '',
+        pagina_text_end: pageParts.length === 2 ? pageParts[1].replace('%totalPages%', String(totalPages)) : ''
+    } : {};
+    const slots: Partial<Record<GroupInfoWindowViewSlot, ReactNode>> = {
+        group_logo: membersData ? <div className="group-members-badge"><LayoutBadgeImageView badgeCode={ membersData.badge } isGroup /></div> : null,
+        filter_members_input: <SearchInputView value={ searchQuery } placeholder={ LocalizeText('group.members.searchinfo') } onChange={ setSearchQuery } />,
+        type_drop_menu: <InventorySelectView family="ubuntu" value={ String(levelId) } options={ searchOptions.map(option => ({ value: String(option.value), label: option.label })) } onChange={ selectedValue =>
+        {
+            const value = Number(selectedValue);
 
-        SendMessageComposer(new GroupMembersComposer(groupId, pageId, searchQuery, levelId));
-    }, [ groupId, levelId, pageId, searchQuery ]);
+            setLevelId(value);
+            requestMembers(0, searchQuery, value);
+        } } />,
+        searching_icon: searching ? <LoadingIconView /> : null,
+        members_cont: <div className="group-members-grid" key={ `${ membersData?.groupId || groupId }:${ membersData?.level || levelId }:${ membersData?.query || '' }:${ membersData?.pageIndex || 0 }:${ membersRevision }` }>{ membersData && Array.from({ length: membersData.pageSize }, (_, index) =>
+        {
+            const member = membersData.result[index];
 
-    useEffect(() =>
-    {
-        if(groupId === -1) return;
+            return member ? <MemberEntry key={ member.id } member={ member } data={ membersData } onRefresh={ () => requestMembers(membersData.pageIndex, undefined, undefined, true) } onKick={ target =>
+            {
+                setPendingKick({ groupId: membersData.groupId, userId: target.id, userName: target.name });
+                SendMessageComposer(new GroupConfirmRemoveMemberComposer(membersData.groupId, target.id));
+            } } /> : <div className="group-members-empty-entry" key={ index } />;
+        }) }</div>,
+        pagina_number_input: <PageInputView value={ pageInput } onChange={ setPageInput } onCommit={ navigateToInputPage } />
+    };
+    const visibility: Partial<Record<GroupInfoWindowViewSlot, boolean>> = {
+        previous_page_button: !!membersData && membersData.pageIndex > 0,
+        next_page_button: !!membersData && membersData.pageIndex < totalPages - 1,
+        footer_info_txt: false,
+        searching_icon: searching
+    };
 
-        setLevelId(-1);
-        setMembersData(null);
-        setTotalPages(0);
-        setSearchQuery('');
-        setRemovingMemberName(null); 
-    }, [ groupId ]);
-
-    if((groupId === -1) || !membersData) return null;
-
-    return (
-        <NitroCardView className="nitro-group-members" theme="primary-slim">
-            <NitroCardHeaderView headerText={ LocalizeText('group.members.title', [ 'groupName' ], [ membersData ? membersData.groupTitle : '' ]) } onCloseClick={ event => setGroupId(-1) } />
-            <NitroCardContentView overflow="hidden">
-                <Flex gap={ 2 }>
-                    <Flex center className="group-badge">
-                        <LayoutBadgeImageView badgeCode={ membersData.badge } isGroup={ true } className="mx-auto d-block"/>
-                    </Flex>
-                    <Column fullWidth gap={ 1 }>
-                        <input type="text" className="form-control form-control-sm w-100" placeholder={ LocalizeText('group.members.searchinfo') } value={ searchQuery } onChange={ event => setSearchQuery(event.target.value) } />
-                        <select className="form-select form-select-sm w-100" value={ levelId } onChange={ event => setLevelId(parseInt(event.target.value)) }>
-                            <option value="0">{ LocalizeText('group.members.search.all') }</option>
-                            <option value="1">{ LocalizeText('group.members.search.admins') }</option>
-                            <option value="2">{ LocalizeText('group.members.search.pending') }</option>
-                        </select>
-                    </Column>
-                </Flex>
-                <Grid columnCount={ 2 } overflow="auto" className="nitro-group-members-list-grid">
-                    { membersData.result.map((member, index) =>
+    return <>
+        { groupId >= 0 && membersData && <DraggableWindow uniqueKey="nitro-group-members" handleSelector=".group-members-layout .habbo-layout-frame-drag-region">
+            <HabboLayoutRuntimeProvider controller={ {
+                resizable: false,
+                backgroundColors: {
+                    filter_members_input: 0xFFFFFFFF,
+                    pagina_number_input: 0xFFFFFFFF
+                },
+                colors: { group_entry_container: 0xFFFFFF },
+                textStyles: { action_link: 'u_tool_tip' }
+            } }>
+                <div className="group-members-xml-controller">
+                    <GroupInfoWindowView className="group-members-layout" slots={ slots } captions={ captions } visibility={ visibility } onClose={ close } onAction={ name =>
                     {
-                        return (
-                            <Flex key={ index } gap={ 2 } alignItems="center" overflow="hidden" className="member-list-item bg-white rounded p-2">
-                                <div className="avatar-head cursor-pointer" onClick={ () => GetUserProfile(member.id) }>
-                                    <LayoutAvatarImageView figure={ member.figure } headOnly={ true } direction={ 2 } />
-                                </div>
-                                <Column grow gap={ 1 }>
-                                    <Text bold small pointer onClick={ event => GetUserProfile(member.id) }>{ member.name }</Text>
-                                    { (member.rank !== GroupRank.REQUESTED) &&
-                                    <Text small italics variant="muted">{ LocalizeText('group.members.since', [ 'date' ], [ member.joinedAt ]) }</Text> }
-                                </Column>
-                                <Column gap={ 1 }>
-                                    { (member.rank !== GroupRank.REQUESTED) &&
-                                    <Flex center>
-                                        <Base pointer={ membersData.admin } className={ `icon icon-group-small-${ ((member.rank === GroupRank.OWNER) ? 'owner' : (member.rank === GroupRank.ADMIN) ? 'admin' : (membersData.admin && (member.rank === GroupRank.MEMBER)) ? 'not-admin' : '') }` } title={ LocalizeText(getRankDescription(member)) } onClick={ event => toggleAdmin(member) } />
-                                    </Flex> }
-                                    { membersData.admin && (member.rank === GroupRank.REQUESTED) &&
-                                    <Flex alignItems="center">
-                                        <Base pointer className="nitro-friends-spritesheet icon-accept" title={ LocalizeText('group.members.accept') } onClick={ event => acceptMembership(member) }></Base>
-                                    </Flex> }
-                                    { membersData.admin && (member.rank !== GroupRank.OWNER) && (member.id !== GetSessionDataManager().userId) &&
-                                    <Flex alignItems="center">
-                                        <Base pointer className="nitro-friends-spritesheet icon-deny" title={ LocalizeText(member.rank === GroupRank.REQUESTED ? 'group.members.reject' : 'group.members.kick') } onClick={ event => removeMemberOrDeclineMembership(member) }></Base>
-                                    </Flex> }
-                                </Column>
-                            </Flex>
-                        );
-                    }) }
-                </Grid>
-                <Flex gap={ 1 } justifyContent="between" alignItems="center">
-                    <Button disabled={ (membersData.pageIndex === 0) } onClick={ event => setPageId(prevValue => (prevValue - 1)) }>
-                        <FaChevronLeft className="fa-icon" />
-                    </Button>
-                    <Text small>
-                        { LocalizeText('group.members.pageinfo', [ 'amount', 'page', 'totalPages' ], [ membersData.totalMembersCount.toString(), (membersData.pageIndex + 1).toString(), totalPages.toString() ]) }
-                    </Text>
-                    <Button disabled={ (membersData.pageIndex === (totalPages - 1)) } onClick={ event => setPageId(prevValue => (prevValue + 1)) }>
-                        <FaChevronRight className="fa-icon" />
-                    </Button>
-                </Flex>
-            </NitroCardContentView>
-        </NitroCardView>
-    );
+                        if(!membersData) return;
+                        if(name === 'previous_page_button') requestMembers(membersData.pageIndex - 1);
+                        if(name === 'next_page_button') requestMembers(membersData.pageIndex + 1);
+                    } } />
+                </div>
+            </HabboLayoutRuntimeProvider>
+        </DraggableWindow> }
+        { confirmation && <DraggableWindow uniqueKey="nitro-group-members-confirm" handleSelector=".group-members-confirm-layout .habbo-layout-frame-drag-region">
+            <HabboLayoutRuntimeProvider controller={ {
+                textColors: { _alert_button_ok: 0x000000 }
+            } }>
+                <HabboWindowConfirmView
+                    className="group-members-confirm-layout"
+                    captions={ { _alert_frame: confirmation.title, _alert_description: confirmation.description } as Partial<Record<HabboWindowConfirmViewSlot, string>> }
+                    onClose={ () =>
+                    {
+                        setConfirmation(null);
+                        setPendingKick(null);
+                    } }
+                    onAction={ name =>
+                    {
+                        if(name === '_alert_button_ok')
+                        {
+                            SendMessageComposer(new GroupRemoveMemberComposer(confirmation.groupId, confirmation.userId));
+                            requestMembers(membersData?.pageIndex || 0, undefined, undefined, true);
+                        }
+
+                        if(name === '_alert_button_ok' || name === '_alert_button_cancel')
+                        {
+                            setConfirmation(null);
+                            setPendingKick(null);
+                        }
+                    } } />
+            </HabboLayoutRuntimeProvider>
+        </DraggableWindow> }
+        { alert && <DraggableWindow uniqueKey="nitro-group-members-alert" handleSelector=".group-members-alert-layout .habbo-layout-frame-drag-region">
+            <HabboLayoutRuntimeProvider controller={ {
+                textColors: { _alert_button_ok: 0x000000 }
+            } }>
+                <HabboWindowAlertView
+                    className="group-members-alert-layout"
+                    captions={ { _alert_frame: alert.title, _alert_summary: alert.description, _alert_button_ok: LocalizeText('generic.ok') } as Partial<Record<HabboWindowAlertViewSlot, string>> }
+                    visibility={ { _alert_button_cancel: false, _alert_button_custom: false, _alert_button_ok: true } }
+                    onClose={ () => setAlert(null) }
+                    onAction={ name => name === '_alert_button_ok' && setAlert(null) } />
+            </HabboLayoutRuntimeProvider>
+        </DraggableWindow> }
+    </>;
 };

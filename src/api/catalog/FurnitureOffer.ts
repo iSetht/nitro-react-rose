@@ -11,21 +11,25 @@ export class FurnitureOffer implements IPurchasableOffer
     private _furniData:IFurnitureData;
     private _page: ICatalogPage;
     private _product: IProduct;
+    private _offerId: number;
+    private _isRentOffer: boolean;
 
-    constructor(furniData: IFurnitureData)
+    constructor(furniData: IFurnitureData, offerId: number = -1, isRentOffer: boolean = null)
     {
         this._furniData = furniData;
+        this._isRentOffer = isRentOffer ?? (this._furniData.rentOfferId > -1);
+        this._offerId = offerId > -1 ? offerId : (this._isRentOffer ? this._furniData.rentOfferId : this._furniData.purchaseOfferId);
         this._product = (new Product(this._furniData.type, this._furniData.id, this._furniData.customParams, 1, GetProductDataForLocalization(this._furniData.className), this._furniData) as IProduct);
     }
 
     public activate(): void
     {
-        SendMessageComposer(new GetProductOfferComposer((this._furniData.rentOfferId > -1) ? this._furniData.rentOfferId : this._furniData.purchaseOfferId));
+        SendMessageComposer(new GetProductOfferComposer(this._offerId));
     }
 
     public get offerId(): number
     {
-        return (this.isRentOffer) ? this._furniData.rentOfferId : this._furniData.purchaseOfferId;
+        return this._offerId;
     }
 
     public get priceInActivityPoints(): number
@@ -80,7 +84,7 @@ export class FurnitureOffer implements IPurchasableOffer
 
     public get isRentOffer(): boolean
     {
-        return (this._furniData.rentOfferId > -1);
+        return this._isRentOffer;
     }
 
     public get giftable(): boolean

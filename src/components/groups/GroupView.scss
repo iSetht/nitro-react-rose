@@ -49,34 +49,22 @@
 }
 
 .nitro-group-information-standalone {
-    width: 500px;
-}
+    position: relative;
+    width: 363px;
+    height: 268px;
 
-.nitro-group-members {
-    width: 400px;
-    max-height: 380px;
+    canvas {
+        display: block;
+        max-width: none;
+    }
 
-    .nitro-group-members-list-grid {
-
-        .member-list-item {
-            height: 50px;
-            max-height: 50px;
-
-            .avatar-head {
-                position: relative;
-                overflow: hidden;
-                width: 40px;
-                height: 50px;
-        
-                .avatar-image {
-                    position: absolute;
-                    left: -25px;
-                    top: -20px;
-                }
-            }
-        }
+    .group-information-standalone-details {
+        width: 343px;
+        height: 214px;
     }
 }
+
+@import './views/GroupMembersView';
 
 .group-badge-preview {
     width: 42px;

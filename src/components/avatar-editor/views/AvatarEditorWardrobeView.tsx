@@ -1,7 +1,8 @@
 import { IAvatarFigureContainer, SaveWardrobeOutfitMessageComposer } from '@nitrots/nitro-renderer';
 import { Dispatch, FC, SetStateAction, useCallback, useMemo } from 'react';
-import { FigureData, GetAvatarRenderManager, GetClubMemberLevel, GetConfiguration, LocalizeText, SendMessageComposer } from '../../../api';
-import { AutoGrid, Base, Button, Flex, LayoutAvatarImageView, LayoutCurrencyIcon, LayoutGridItem } from '../../../common';
+import { FigureData, GetAvatarRenderManager, HasHabboClub, HasHabboVip, SendMessageComposer } from '../../../api';
+import { AvatareditorWardrobeView } from '../layouts/AvatareditorWardrobeView';
+import { AvatarEditorXmlWardrobeSlotView } from './AvatarEditorXmlControls';
 
 export interface AvatarEditorWardrobeViewProps
 {
@@ -15,13 +16,13 @@ export const AvatarEditorWardrobeView: FC<AvatarEditorWardrobeViewProps> = props
 {
     const { figureData = null, savedFigures = [], setSavedFigures = null, loadAvatarInEditor = null } = props;
 
-    const hcDisabled = GetConfiguration<boolean>('hc.disabled', false);
-
     const wearFigureAtIndex = useCallback((index: number) =>
     {
         if((index >= savedFigures.length) || (index < 0)) return;
 
         const [ figure, gender ] = savedFigures[index];
+
+        if(!figure) return;
 
         loadAvatarInEditor(figure.getFigureString(), gender);
     }, [ savedFigures, loadAvatarInEditor ]);
@@ -31,7 +32,6 @@ export const AvatarEditorWardrobeView: FC<AvatarEditorWardrobeViewProps> = props
         if(!figureData || (index >= savedFigures.length) || (index < 0)) return;
 
         const newFigures = [ ...savedFigures ];
-
         const figure = figureData.getFigureString();
         const gender = figureData.gender;
 
@@ -41,39 +41,30 @@ export const AvatarEditorWardrobeView: FC<AvatarEditorWardrobeViewProps> = props
         SendMessageComposer(new SaveWardrobeOutfitMessageComposer((index + 1), figure, gender));
     }, [ figureData, savedFigures, setSavedFigures ]);
 
-    const figures = useMemo(() =>
+    const columns = useMemo(() =>
     {
-        if(!savedFigures || !savedFigures.length) return [];
+        const columnCount = Math.ceil(savedFigures.length / 7);
 
-        const items: JSX.Element[] = [];
+        return Array.from({ length: columnCount }, (_, columnIndex) => <div key={ columnIndex } className="avatar-editor-xml-wardrobe-column">
+            { savedFigures.slice(columnIndex * 7, (columnIndex + 1) * 7).map(([ figureContainer, gender ], rowIndex) =>
+            {
+                const index = (columnIndex * 7) + rowIndex;
+                const slotId = index + 1;
+                const enabled = slotId <= 5 ? HasHabboClub() : HasHabboVip();
 
-        savedFigures.forEach(([ figureContainer, gender ], index) =>
-        {
-            let clubLevel = 0;
+                return <AvatarEditorXmlWardrobeSlotView
+                    key={ slotId }
+                    figureContainer={ figureContainer }
+                    gender={ gender }
+                    enabled={ enabled }
+                    onSave={ () => saveFigureAtWardrobeIndex(index) }
+                    onWear={ () => wearFigureAtIndex(index) } />;
+            }) }
+        </div>);
+    }, [ savedFigures, saveFigureAtWardrobeIndex, wearFigureAtIndex ]);
 
-            if(figureContainer) clubLevel = GetAvatarRenderManager().getFigureClubLevel(figureContainer, gender);
-
-            items.push(
-                <LayoutGridItem key={ index } position="relative" overflow="hidden" className="nitro-avatar-editor-wardrobe-figure-preview">
-                    { figureContainer &&
-                    <LayoutAvatarImageView figure={ figureContainer.getFigureString() } gender={ gender } direction={ 2 } /> }
-                    <Base className="avatar-shadow" />
-                    { !hcDisabled && (clubLevel > 0) && <LayoutCurrencyIcon className="position-absolute top-1 start-1" type="hc" /> }
-                    <Flex gap={ 1 } className="button-container">
-                        <Button variant="link" fullWidth onClick={ event => saveFigureAtWardrobeIndex(index) }>{ LocalizeText('avatareditor.wardrobe.save') }</Button>
-                        { figureContainer &&
-                        <Button variant="link" fullWidth onClick={ event => wearFigureAtIndex(index) } disabled={ (clubLevel > GetClubMemberLevel()) }>{ LocalizeText('generic_usable.button.use') }</Button> }
-                    </Flex>
-                </LayoutGridItem>
-            );
-        });
-
-        return items;
-    }, [ savedFigures, hcDisabled, saveFigureAtWardrobeIndex, wearFigureAtIndex ]);
-
-    return (
-        <AutoGrid columnCount={ 5 } columnMinWidth={ 80 } columnMinHeight={ 140 }>
-            { figures }
-        </AutoGrid>
-    );
-}
+    return <AvatareditorWardrobeView
+        className="avatar-editor-xml-wardrobe"
+        slots={ { slots_columns_list: <div className="avatar-editor-xml-wardrobe-columns">{ columns }</div> } }
+        visibility={ { slots_column_template: false, slot_template: false, another_column: false } } />;
+};

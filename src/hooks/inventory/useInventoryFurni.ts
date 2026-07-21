@@ -12,6 +12,7 @@ let furniMsgFragments: Map<number, FurnitureListItemParser>[] = null;
 const useInventoryFurniState = () =>
 {
     const [ needsUpdate, setNeedsUpdate ] = useState(true);
+    const [ isLoading, setIsLoading ] = useState(true);
     const [ groupItems, setGroupItems ] = useState<GroupItem[]>([]);
     const [ selectedItem, setSelectedItem ] = useState<GroupItem>(null);
     const { isVisible = false, activate = null, deactivate = null } = useSharedVisibility();
@@ -192,11 +193,13 @@ const useInventoryFurniState = () =>
         });
 
         furniMsgFragments = null;
+        setIsLoading(false);
     });
 
     useMessageEvent<FurnitureListInvalidateEvent>(FurnitureListInvalidateEvent, event =>
     {
         setNeedsUpdate(true);
+        setIsLoading(true);
     });
 
     useMessageEvent<FurnitureListRemovedEvent>(FurnitureListRemovedEvent, event =>
@@ -287,12 +290,13 @@ const useInventoryFurniState = () =>
     {
         if(!isVisible || !needsUpdate) return;
 
+        setIsLoading(true);
         SendMessageComposer(new FurnitureListComposer());
 
         setNeedsUpdate(false);
     }, [ isVisible, needsUpdate ]);
 
-    return { isVisible, groupItems, setGroupItems, selectedItem, setSelectedItem, activate, deactivate, getWallItemById, getFloorItemById, getItemsByType };
+    return { isVisible, isLoading, groupItems, setGroupItems, selectedItem, setSelectedItem, activate, deactivate, getWallItemById, getFloorItemById, getItemsByType };
 }
 
 export const useInventoryFurni = () => useBetween(useInventoryFurniState);

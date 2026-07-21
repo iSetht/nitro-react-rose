@@ -1,4 +1,8 @@
-# Nitro React v2.1
+# Nitro React Rose
+-   Uses truffle to create a 1:1 Flash to Nitro UI conversion. 
+-   This will be an on/off project don't expect constant updates
+-   If you plan on building off this I'd recommend using the decompiled Air client with exact XML 
+
 
 ## Prerequisites
 

@@ -4,6 +4,7 @@ import { IMarketplaceSearchOptions, LocalizeText, MarketplaceOfferData, Marketpl
 import { Button, ButtonGroup, Column, Text } from '../../../../../../common';
 import { useMessageEvent, useNotification, usePurse } from '../../../../../../hooks';
 import { CatalogLayoutProps } from '../CatalogLayout.types';
+import { CatalogTruffleTextView } from '../../../ubuntu/CatalogTruffleTextView';
 import { CatalogLayoutMarketplaceItemView, PUBLIC_OFFER } from './CatalogLayoutMarketplaceItemView';
 import { SearchFormView } from './CatalogLayoutMarketplaceSearchFormView';
 
@@ -136,19 +137,19 @@ export const CatalogLayoutMarketplacePublicItemsView: FC<CatalogLayoutMarketplac
         <>
             <ButtonGroup>
                 <Button active={ (searchType === MarketplaceSearchType.BY_ACTIVITY) } onClick={ () => setSearchType(MarketplaceSearchType.BY_ACTIVITY) }>
-                    { LocalizeText('catalog.marketplace.search_by_activity') }
+                    <CatalogTruffleTextView text={ LocalizeText('catalog.marketplace.search_by_activity') } />
                 </Button>
                 <Button active={ (searchType === MarketplaceSearchType.BY_VALUE) } onClick={ () => setSearchType(MarketplaceSearchType.BY_VALUE) }>
-                    { LocalizeText('catalog.marketplace.search_by_value') }
+                    <CatalogTruffleTextView text={ LocalizeText('catalog.marketplace.search_by_value') } />
                 </Button>
                 <Button active={ (searchType === MarketplaceSearchType.ADVANCED) } onClick={ () => setSearchType(MarketplaceSearchType.ADVANCED) }>
-                    { LocalizeText('catalog.marketplace.search_advanced') }
+                    <CatalogTruffleTextView text={ LocalizeText('catalog.marketplace.search_advanced') } />
                 </Button>
             </ButtonGroup>
             <SearchFormView sortTypes={ getSortTypes } searchType={ searchType } onSearch={ requestOffers } />
             <Column gap={ 1 } overflow="hidden">
                 <Text truncate shrink fontWeight="bold">
-                    { LocalizeText('catalog.marketplace.items_found', [ 'count' ], [ offers.size.toString() ]) }
+                    <CatalogTruffleTextView bold text={ LocalizeText('catalog.marketplace.items_found', [ 'count' ], [ offers.size.toString() ]) } />
                 </Text>
                 <Column className="nitro-catalog-layout-marketplace-grid" overflow="auto">
                     { 

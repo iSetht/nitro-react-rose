@@ -10,16 +10,34 @@ const useSessionInfoState = () =>
     const [ userInfo, setUserInfo ] = useState<UserInfoDataParser>(null);
     const [ userFigure, setUserFigure ] = useState<string>(null);
     const [ chatStyleId, setChatStyleId ] = useState<number>(0);
+    const [ chatFontSizeMode, setChatFontSizeMode ] = useState<number>(0);
     const [ userRespectRemaining, setUserRespectRemaining ] = useState<number>(0);
     const [ petRespectRemaining, setPetRespectRemaining ] = useState<number>(0);
     const [ screenSize, setScreenSize ] = useLocalStorage('nitro.screensize', { width: window.innerWidth, height: window.innerHeight });
 
+    const sendChatStyleSettings = (styleId: number, fontSizeMode: number) =>
+    {
+        const composer = new RoomUnitChatStyleComposer(styleId);
+
+        // The source composer sends both values under this registered header.
+        (composer as unknown as { getMessageArray: () => [number, number] }).getMessageArray = () => [ styleId, fontSizeMode ];
+
+        SendMessageComposer(composer);
+    };
+
     const updateChatStyleId = (styleId: number) =>
     {
         setChatStyleId(styleId);
-
-        SendMessageComposer(new RoomUnitChatStyleComposer(styleId));
+        sendChatStyleSettings(styleId, chatFontSizeMode);
     }
+
+    const updateChatFontSizeMode = (fontSizeMode: number) =>
+    {
+        const nextFontSizeMode = Math.max(0, Math.min(4, fontSizeMode));
+
+        setChatFontSizeMode(nextFontSizeMode);
+        sendChatStyleSettings(chatStyleId, nextFontSizeMode);
+    };
 
     const respectUser = (userId: number) =>
     {
@@ -87,7 +105,7 @@ const useSessionInfoState = () =>
         }
     }, [ setScreenSize ]);
 
-    return { userInfo, userFigure, chatStyleId, userRespectRemaining, petRespectRemaining, respectUser, respectPet, updateChatStyleId };
+    return { userInfo, userFigure, chatStyleId, chatFontSizeMode, userRespectRemaining, petRespectRemaining, respectUser, respectPet, updateChatStyleId, updateChatFontSizeMode };
 }
 
 export const useSessionInfo = () => useBetween(useSessionInfoState);

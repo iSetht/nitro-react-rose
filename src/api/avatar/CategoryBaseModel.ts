@@ -17,6 +17,11 @@ export class CategoryBaseModel implements IAvatarEditorCategoryModel
 
     public dispose(): void
     {
+        if(this._categories)
+        {
+            for(const category of this._categories.values()) category?.dispose();
+        }
+
         this._categories = null;
         this._disposed = true;
     }

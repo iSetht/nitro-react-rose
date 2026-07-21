@@ -133,7 +133,7 @@ export const AvatarInfoWidgetView: FC<{}> = props =>
             }) }
             { rentableBotChatEvent && <AvatarInfoRentableBotChatView chatEvent={ rentableBotChatEvent } onClose={ () => setRentableBotChatEvent(null) }/> }
             { confirmingProduct && <AvatarInfoUseProductConfirmView item={ confirmingProduct } onClose={ () => updateConfirmingProduct(null) } /> }
-            <AvatarInfoPetTrainingPanelView />
+            <AvatarInfoPetTrainingPanelView avatarInfo={ avatarInfo?.type === AvatarInfoPet.PET_INFO ? avatarInfo as AvatarInfoPet : null } />
         </>
     )
 }

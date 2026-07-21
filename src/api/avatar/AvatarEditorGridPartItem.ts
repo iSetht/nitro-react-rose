@@ -46,6 +46,7 @@ export class AvatarEditorGridPartItem implements IAvatarImageListener
     private _isHC: boolean;
     private _isSellable: boolean;
     private _isClear: boolean;
+    private _isGetMore: boolean;
     private _isSelected: boolean;
     private _disposed: boolean;
     private _isInitalized: boolean;
@@ -65,6 +66,7 @@ export class AvatarEditorGridPartItem implements IAvatarImageListener
         this._isHC = false;
         this._isSellable = false;
         this._isClear = false;
+        this._isGetMore = false;
         this._isSelected = false;
         this._disposed = false;
         this._isInitalized = false;
@@ -195,7 +197,11 @@ export class AvatarEditorGridPartItem implements IAvatarImageListener
 
         let container = this._thumbContainer;
 
-        if(!container) container = this.renderThumb();
+        if(!container)
+        {
+            container = this.renderThumb();
+            this._thumbContainer = container;
+        }
 
         if(!container) return;
 
@@ -268,6 +274,12 @@ export class AvatarEditorGridPartItem implements IAvatarImageListener
     {
         this._partColors = partColors;
 
+        if(this._thumbContainer)
+        {
+            this._thumbContainer.destroy();
+            this._thumbContainer = null;
+        }
+
         this.update();
     }
 
@@ -278,6 +290,8 @@ export class AvatarEditorGridPartItem implements IAvatarImageListener
 
     public set thumbContainer(container: NitroContainer)
     {
+        if(this._thumbContainer && (this._thumbContainer !== container)) this._thumbContainer.destroy();
+
         this._thumbContainer = container;
 
         this.update();
@@ -311,6 +325,16 @@ export class AvatarEditorGridPartItem implements IAvatarImageListener
     public set isClear(flag: boolean)
     {
         this._isClear = flag;
+    }
+
+    public get isGetMore(): boolean
+    {
+        return this._isGetMore;
+    }
+
+    public set isGetMore(flag: boolean)
+    {
+        this._isGetMore = flag;
     }
 
     public get isSelected(): boolean

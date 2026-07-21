@@ -1,9 +1,11 @@
-import { CrackableDataType, GroupInformationComposer, GroupInformationEvent, NowPlayingEvent, RoomControllerLevel, RoomObjectCategory, RoomObjectOperationType, RoomObjectVariable, RoomWidgetEnumItemExtradataParameter, RoomWidgetFurniInfoUsagePolicyEnum, SetObjectDataMessageComposer, SongInfoReceivedEvent, StringDataType } from '@nitrots/nitro-renderer';
-import { FC, useCallback, useEffect, useState } from 'react';
-import { FaTimes } from 'react-icons/fa';
-import { AvatarInfoFurni, CreateLinkEvent, GetGroupInformation, GetNitroInstance, GetRoomEngine, LocalizeText, SendMessageComposer } from '../../../../../api';
-import { Base, Button, Column, Flex, LayoutBadgeImageView, LayoutLimitedEditionCompactPlateView, LayoutRarityLevelView, Text, UserProfileIconView } from '../../../../../common';
-import { useMessageEvent, useRoom, useSoundEvent } from '../../../../../hooks';
+import { CrackableDataType, FriendlyTime, GroupInformationComposer, GroupInformationEvent, RoomControllerLevel, RoomObjectCategory, RoomObjectOperationType, RoomObjectVariable, RoomWidgetEnumItemExtradataParameter, RoomWidgetFurniInfoUsagePolicyEnum, SetObjectDataMessageComposer, StringDataType } from '@nitrots/nitro-renderer';
+import { FC, ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AvatarInfoFurni, CreateLinkEvent, GetConfiguration, GetGroupInformation, GetRoomEngine, GetUserProfile, LocalizeText, SendMessageComposer } from '../../../../../api';
+import { LayoutBadgeImageView, LayoutLimitedEditionCompactPlateView, LayoutRarityLevelView, UserProfileIconView } from '../../../../../common';
+import { HabboLayoutRuntimeProvider } from '../../../../../common/habbo';
+import { useMessageEvent, useRoom } from '../../../../../hooks';
+import { TruffleTextView, VOLTER_REGULAR_MODIFIED } from '../../../../../truffle';
+import { FurniViewView, FurniViewViewSlot } from './FurniViewView';
 
 interface InfoStandWidgetFurniViewProps
 {
@@ -11,187 +13,100 @@ interface InfoStandWidgetFurniViewProps
     onClose: () => void;
 }
 
-const PICKUP_MODE_NONE: number = 0;
-const PICKUP_MODE_EJECT: number = 1;
-const PICKUP_MODE_FULL: number = 2;
+const PICKUP_MODE_NONE = 0;
+const PICKUP_MODE_EJECT = 1;
+const PICKUP_MODE_FULL = 2;
 
-export const InfoStandWidgetFurniView: FC<InfoStandWidgetFurniViewProps> = props =>
+export const InfoStandWidgetFurniView: FC<InfoStandWidgetFurniViewProps> = ({ avatarInfo = null, onClose = null }) =>
 {
-    const { avatarInfo = null, onClose = null } = props;
-    const { roomSession = null } = useRoom();
-    
-    const [ pickupMode, setPickupMode ] = useState(0);
+    const [ pickupMode, setPickupMode ] = useState(PICKUP_MODE_NONE);
     const [ canMove, setCanMove ] = useState(false);
     const [ canRotate, setCanRotate ] = useState(false);
     const [ canUse, setCanUse ] = useState(false);
-    const [ furniKeys, setFurniKeys ] = useState<string[]>([]);
-    const [ furniValues, setFurniValues ] = useState<string[]>([]);
     const [ customKeys, setCustomKeys ] = useState<string[]>([]);
     const [ customValues, setCustomValues ] = useState<string[]>([]);
     const [ isCrackable, setIsCrackable ] = useState(false);
     const [ crackableHits, setCrackableHits ] = useState(0);
     const [ crackableTarget, setCrackableTarget ] = useState(0);
-    const [ godMode, setGodMode ] = useState(false);
     const [ canSeeFurniId, setCanSeeFurniId ] = useState(false);
     const [ groupName, setGroupName ] = useState<string>(null);
-    const [ isJukeBox, setIsJukeBox ] = useState<boolean>(false);
-    const [ isSongDisk, setIsSongDisk ] = useState<boolean>(false);
-    const [ songId, setSongId ] = useState<number>(-1);
-    const [ songName, setSongName ] = useState<string>('');
-    const [ songCreator, setSongCreator ] = useState<string>('');
-
-    useSoundEvent<NowPlayingEvent>(NowPlayingEvent.NPE_SONG_CHANGED, event =>
-    {
-        setSongId(event.id);
-    }, (isJukeBox || isSongDisk));
-
-    useSoundEvent<NowPlayingEvent>(SongInfoReceivedEvent.SIR_TRAX_SONG_INFO_RECEIVED, event =>
-    {
-        if(event.id !== songId) return;
-        
-        const songInfo = GetNitroInstance().soundManager.musicController.getSongInfo(event.id);
-
-        if(!songInfo) return;
-
-        setSongName(songInfo.name);
-        setSongCreator(songInfo.creator);
-    }, (isJukeBox || isSongDisk));
+    const [ nameHeight, setNameHeight ] = useState(17);
+    const [ detailsHeight, setDetailsHeight ] = useState(13);
+    const [ panelHeight, setPanelHeight ] = useState(372);
+    const [ actionWidth, setActionWidth ] = useState(190);
+    const panelRef = useRef<HTMLDivElement>();
+    const { roomSession = null } = useRoom();
 
     useEffect(() =>
     {
-        let pickupMode = PICKUP_MODE_NONE;
-        let canMove = false;
-        let canRotate = false;
-        let canUse = false;
-        let furniKeyss: string[] = [];
-        let furniValuess: string[] = [];
-        let customKeyss: string[] = [];
-        let customValuess: string[] = [];
-        let isCrackable = false;
-        let crackableHits = 0;
-        let crackableTarget = 0;
-        let godMode = false;
-        let canSeeFurniId = false;
-        let furniIsJukebox = false;
-        let furniIsSongDisk = false;
-        let furniSongId = -1;
-        
-        const isValidController = (avatarInfo.roomControllerLevel >= RoomControllerLevel.GUEST);
+        if(!avatarInfo) return;
 
-        if(isValidController || avatarInfo.isOwner || avatarInfo.isRoomOwner || avatarInfo.isAnyRoomController)
+        let nextPickupMode = PICKUP_MODE_NONE;
+        let nextCanMove = false;
+        let nextCanRotate = false;
+        let nextCanUse = false;
+        let nextIsCrackable = false;
+        let nextCrackableHits = 0;
+        let nextCrackableTarget = 0;
+        const nextCustomKeys: string[] = [];
+        const nextCustomValues: string[] = [];
+        const isController = avatarInfo.roomControllerLevel >= RoomControllerLevel.GUEST;
+        const isModerator = avatarInfo.roomControllerLevel >= RoomControllerLevel.MODERATOR;
+
+        if(isController || avatarInfo.isOwner || avatarInfo.isRoomOwner || avatarInfo.isAnyRoomController)
         {
-            canMove = true;
-            canRotate = !avatarInfo.isWallItem;
-
-            if(avatarInfo.roomControllerLevel >= RoomControllerLevel.MODERATOR) godMode = true;
+            nextCanMove = true;
+            nextCanRotate = !avatarInfo.isWallItem;
         }
 
-        if(avatarInfo.isAnyRoomController)
+        const useEnabled = GetConfiguration<boolean>('infostand.use.button.enabled', false);
+
+        if(useEnabled && (avatarInfo.usagePolicy === RoomWidgetFurniInfoUsagePolicyEnum.EVERYBODY ||
+            (avatarInfo.usagePolicy === RoomWidgetFurniInfoUsagePolicyEnum.CONTROLLER && isController) ||
+            (avatarInfo.extraParam === RoomWidgetEnumItemExtradataParameter.JUKEBOX && isController) ||
+            (avatarInfo.extraParam === RoomWidgetEnumItemExtradataParameter.USABLE_PRODUCT && isController))) nextCanUse = true;
+
+        if(avatarInfo.extraParam === RoomWidgetEnumItemExtradataParameter.CRACKABLE_FURNI)
         {
-            canSeeFurniId = true;
+            const stuffData = avatarInfo.stuffData as CrackableDataType;
+
+            nextCanUse = true;
+            nextIsCrackable = true;
+            nextCrackableHits = stuffData.hits;
+            nextCrackableTarget = stuffData.target;
         }
-        
-        if((((avatarInfo.usagePolicy === RoomWidgetFurniInfoUsagePolicyEnum.EVERYBODY) || ((avatarInfo.usagePolicy === RoomWidgetFurniInfoUsagePolicyEnum.CONTROLLER) && isValidController)) || ((avatarInfo.extraParam === RoomWidgetEnumItemExtradataParameter.JUKEBOX) && isValidController)) || ((avatarInfo.extraParam === RoomWidgetEnumItemExtradataParameter.USABLE_PRODUCT) && isValidController)) canUse = true;
 
-        if(avatarInfo.extraParam)
+        if(isModerator)
         {
-            if(avatarInfo.extraParam === RoomWidgetEnumItemExtradataParameter.CRACKABLE_FURNI)
+            const roomObject = GetRoomEngine().getRoomObject(roomSession.roomId, avatarInfo.id, avatarInfo.isWallItem ? RoomObjectCategory.WALL : RoomObjectCategory.FLOOR);
+            const customVariables = roomObject?.model.getValue<string[]>(RoomObjectVariable.FURNITURE_CUSTOM_VARIABLES);
+            const furnitureData = roomObject?.model.getValue<{ [key: string]: string }>(RoomObjectVariable.FURNITURE_DATA);
+
+            for(const key of customVariables || [])
             {
-                const stuffData = (avatarInfo.stuffData as CrackableDataType);
-
-                canUse = true;
-                isCrackable = true;
-                crackableHits = stuffData.hits;
-                crackableTarget = stuffData.target;
-            }
-
-            else if(avatarInfo.extraParam === RoomWidgetEnumItemExtradataParameter.JUKEBOX)
-            {
-                const playlist = GetNitroInstance().soundManager.musicController.getRoomItemPlaylist();
-
-                if(playlist)
-                {
-                    furniSongId = playlist.nowPlayingSongId;
-                }
-
-                furniIsJukebox = true;
-            }
-
-            else if(avatarInfo.extraParam.indexOf(RoomWidgetEnumItemExtradataParameter.SONGDISK) === 0)
-            {
-                furniSongId = parseInt(avatarInfo.extraParam.substr(RoomWidgetEnumItemExtradataParameter.SONGDISK.length));
-                
-                furniIsSongDisk = true;
-            }
-
-            if(godMode)
-            {
-                const extraParam = avatarInfo.extraParam.substr(RoomWidgetEnumItemExtradataParameter.BRANDING_OPTIONS.length);
-
-                if(extraParam)
-                {
-                    const parts = extraParam.split('\t');
-
-                    for(const part of parts)
-                    {
-                        const value = part.split('=');
-
-                        if(value && (value.length === 2))
-                        {
-                            furniKeyss.push(value[0]);
-                            furniValuess.push(value[1]);
-                        }
-                    }
-                }
+                nextCustomKeys.push(key);
+                nextCustomValues.push(furnitureData?.[key] || '');
             }
         }
 
-        if(godMode)
-        {
-            const roomObject = GetRoomEngine().getRoomObject(roomSession.roomId, avatarInfo.id, (avatarInfo.isWallItem) ? RoomObjectCategory.WALL : RoomObjectCategory.FLOOR);
+        if(avatarInfo.isOwner || avatarInfo.isAnyRoomController) nextPickupMode = PICKUP_MODE_FULL;
+        else if(avatarInfo.isRoomOwner || avatarInfo.roomControllerLevel >= RoomControllerLevel.GUILD_ADMIN) nextPickupMode = PICKUP_MODE_EJECT;
+        if(avatarInfo.isStickie) nextPickupMode = PICKUP_MODE_NONE;
 
-            if(roomObject)
-            {
-                const customVariables = roomObject.model.getValue<string[]>(RoomObjectVariable.FURNITURE_CUSTOM_VARIABLES);
-                const furnitureData = roomObject.model.getValue<{ [index: string]: string }>(RoomObjectVariable.FURNITURE_DATA);
-
-                if(customVariables && customVariables.length)
-                {
-                    for(const customVariable of customVariables)
-                    {
-                        customKeyss.push(customVariable);
-                        customValuess.push((furnitureData[customVariable]) || '');
-                    }
-                }
-            }
-        }
-
-        if(avatarInfo.isOwner || avatarInfo.isAnyRoomController) pickupMode = PICKUP_MODE_FULL;
-
-        else if(avatarInfo.isRoomOwner || (avatarInfo.roomControllerLevel >= RoomControllerLevel.GUILD_ADMIN)) pickupMode = PICKUP_MODE_EJECT;
-
-        if(avatarInfo.isStickie) pickupMode = PICKUP_MODE_NONE;
-
-        setPickupMode(pickupMode);
-        setCanMove(canMove);
-        setCanRotate(canRotate);
-        setCanUse(canUse);
-        setFurniKeys(furniKeyss);
-        setFurniValues(furniValuess);
-        setCustomKeys(customKeyss);
-        setCustomValues(customValuess);
-        setIsCrackable(isCrackable);
-        setCrackableHits(crackableHits);
-        setCrackableTarget(crackableTarget);
-        setGodMode(godMode);
-        setCanSeeFurniId(canSeeFurniId);
+        setPickupMode(nextPickupMode);
+        setCanMove(nextCanMove);
+        setCanRotate(nextCanRotate);
+        setCanUse(nextCanUse);
+        setCustomKeys(nextCustomKeys);
+        setCustomValues(nextCustomValues);
+        setIsCrackable(nextIsCrackable);
+        setCrackableHits(nextCrackableHits);
+        setCrackableTarget(nextCrackableTarget);
+        setCanSeeFurniId(avatarInfo.isAnyRoomController);
         setGroupName(null);
-        setIsJukeBox(furniIsJukebox);
-        setIsSongDisk(furniIsSongDisk);
-        setSongId(furniSongId);
-        
-        if(avatarInfo.groupId) SendMessageComposer(new GroupInformationComposer(avatarInfo.groupId, false));
-    }, [ roomSession, avatarInfo ]);
+
+        if(avatarInfo.groupId > 0) SendMessageComposer(new GroupInformationComposer(avatarInfo.groupId, false));
+    }, [ avatarInfo, roomSession ]);
 
     useMessageEvent<GroupInformationEvent>(GroupInformationEvent, event =>
     {
@@ -199,275 +114,219 @@ export const InfoStandWidgetFurniView: FC<InfoStandWidgetFurniViewProps> = props
 
         if(!avatarInfo || avatarInfo.groupId !== parser.id || parser.flag) return;
 
-        if(groupName) setGroupName(null);
-
         setGroupName(parser.title);
     });
 
-    useEffect(() =>
+    useLayoutEffect(() =>
     {
-        const songInfo = GetNitroInstance().soundManager.musicController.getSongInfo(songId);
+        const nameCanvas = panelRef.current?.querySelector<HTMLCanvasElement>('[data-habbo-node-name="name_text"] canvas');
+        const detailsCanvas = panelRef.current?.querySelector<HTMLCanvasElement>('[data-habbo-node-name="furni_details_text"] canvas');
+        const nextNameHeight = Math.max(12, (nameCanvas?.height || 12) + 5);
+        const nextDetailsHeight = Math.max(13, (detailsCanvas?.height || 8) + 5);
 
-        setSongName(songInfo?.name ?? '');
-        setSongCreator(songInfo?.creator ?? '');
-    }, [ songId ]);
+        setNameHeight(current => current === nextNameHeight ? current : nextNameHeight);
+        setDetailsHeight(current => current === nextDetailsHeight ? current : nextDetailsHeight);
+    }, [ avatarInfo?.name, canSeeFurniId, crackableHits, crackableTarget, isCrackable ]);
 
-    const onFurniSettingChange = useCallback((index: number, value: string) =>
+    useLayoutEffect(() =>
     {
-        const clone = Array.from(furniValues);
+        const list = panelRef.current?.querySelector<HTMLElement>('[data-habbo-node-name="infostand_element_list"]');
+        const childrenContainer = list?.querySelector<HTMLElement>(':scope > .habbo-layout-node-children');
 
-        clone[index] = value;
+        if(!list || !childrenContainer) return;
 
-        setFurniValues(clone);
-    }, [ furniValues ]);
-
-    const onCustomVariableChange = useCallback((index: number, value: string) =>
-    {
-        const clone = Array.from(customValues);
-
-        clone[index] = value;
-
-        setCustomValues(clone);
-    }, [ customValues ]);
-
-    const getFurniSettingsAsString = useCallback(() =>
-    {
-        if(furniKeys.length === 0 || furniValues.length === 0) return '';
-
-        let data = '';
-
-        let i = 0;
-
-        while(i < furniKeys.length)
+        const children = Array.from(childrenContainer.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
+        const resize = () =>
         {
-            const key = furniKeys[i];
-            const value = furniValues[i];
+            const listTop = list.getBoundingClientRect().top;
+            const contentBottom = children.reduce((bottom, child) =>
+            {
+                const rectangle = child.getBoundingClientRect();
 
-            data = (data + (key + '=' + value + '\t'));
+                return rectangle.height > 0 ? Math.max(bottom, rectangle.bottom - listTop) : bottom;
+            }, 0);
+            const nextPanelHeight = Math.max(21, Math.ceil(contentBottom) + 20);
 
-            i++;
-        }
+            setPanelHeight(current => current === nextPanelHeight ? current : nextPanelHeight);
+        };
+        const observer = new ResizeObserver(resize);
 
-        return data;
-    }, [ furniKeys, furniValues ]);
+        children.forEach(child => observer.observe(child));
+        resize();
 
-    const processButtonAction = useCallback((action: string) =>
+        return () => observer.disconnect();
+    }, [ avatarInfo, canSeeFurniId, customKeys.length, detailsHeight, groupName, isCrackable, nameHeight ]);
+
+    useLayoutEffect(() =>
     {
-        if(!action || (action === '')) return;
+        const list = panelRef.current?.querySelector<HTMLElement>('[data-habbo-node-name="button_list"]');
+        const children = list?.querySelector<HTMLElement>(':scope > .habbo-layout-node-children');
 
-        let objectData: string = null;
+        if(!list || !children) return;
 
-        switch(action)
+        const resize = () =>
         {
-            case 'buy_one':
-                CreateLinkEvent(`catalog/open/offerId/${ avatarInfo.purchaseOfferId }`);
-                return;
-            case 'move':
-                GetRoomEngine().processRoomObjectOperation(avatarInfo.id, avatarInfo.category, RoomObjectOperationType.OBJECT_MOVE);
-                break;
-            case 'rotate':
-                GetRoomEngine().processRoomObjectOperation(avatarInfo.id, avatarInfo.category, RoomObjectOperationType.OBJECT_ROTATE_POSITIVE);
-                break;
-            case 'pickup':
-                if(pickupMode === PICKUP_MODE_FULL)
-                {
-                    GetRoomEngine().processRoomObjectOperation(avatarInfo.id, avatarInfo.category, RoomObjectOperationType.OBJECT_PICKUP);
-                }
-                else
-                {
-                    GetRoomEngine().processRoomObjectOperation(avatarInfo.id, avatarInfo.category, RoomObjectOperationType.OBJECT_EJECT);
-                }
-                break;
-            case 'use':
-                GetRoomEngine().useRoomObject(avatarInfo.id, avatarInfo.category);
-                break;
-            case 'save_branding_configuration': {
-                const mapData = new Map<string, string>();
-                const dataParts = getFurniSettingsAsString().split('\t');
+            const visible = Array.from(children.children).filter((child): child is HTMLElement => child instanceof HTMLElement && child.getBoundingClientRect().width > 0);
+            const left = list.getBoundingClientRect().left;
+            const width = visible.reduce((maximum, child) => Math.max(maximum, child.getBoundingClientRect().right - left), 0);
 
-                if(dataParts)
-                {
-                    for(const part of dataParts)
-                    {
-                        const [ key, value ] = part.split('=', 2);
-                        
-                        mapData.set(key, value);
-                    }
-                }
+            setActionWidth(current => current === Math.ceil(width) ? current : Math.ceil(width));
+        };
+        const observer = new ResizeObserver(resize);
 
-                GetRoomEngine().modifyRoomObjectDataWithMap(avatarInfo.id, avatarInfo.category, RoomObjectOperationType.OBJECT_SAVE_STUFF_DATA, mapData);
-                break;
-            }
-            case 'save_custom_variables': {
-                const map = new Map();
+        Array.from(children.children).forEach(child => observer.observe(child));
+        resize();
 
-                for(let i = 0; i < customKeys.length; i++)
-                {
-                    const key = customKeys[i];
-                    const value = customValues[i];
+        return () => observer.disconnect();
+    }, [ canMove, canRotate, canUse, pickupMode ]);
 
-                    if((key && key.length) && (value && value.length)) map.set(key, value);
-                }
+    const updateCustomValue = useCallback((index: number, value: string) =>
+    {
+        setCustomValues(current => current.map((entry, entryIndex) => entryIndex === index ? value : entry));
+    }, []);
 
-                SendMessageComposer(new SetObjectDataMessageComposer(avatarInfo.id, map));
-                break;
-            }
-        }
-    }, [ avatarInfo, pickupMode, customKeys, customValues, getFurniSettingsAsString ]);
+    const saveCustomVariables = useCallback(() =>
+    {
+        const values = new Map<string, string>();
+
+        customKeys.forEach((key, index) => values.set(key, customValues[index] || ''));
+        SendMessageComposer(new SetObjectDataMessageComposer(avatarInfo.id, values));
+    }, [ avatarInfo, customKeys, customValues ]);
 
     const getGroupBadgeCode = useCallback(() =>
     {
-        const stringDataType = (avatarInfo.stuffData as StringDataType);
+        const data = avatarInfo.stuffData as StringDataType;
 
-        if(!stringDataType || !(stringDataType instanceof StringDataType)) return null;
-
-        return stringDataType.getValue(2);
+        return data instanceof StringDataType ? data.getValue(2) : null;
     }, [ avatarInfo ]);
 
     if(!avatarInfo) return null;
 
-    return (
-        <Column gap={ 1 } alignItems="end">
-            <Column className="nitro-infostand rounded">
-                <Column overflow="visible" className="container-fluid content-area" gap={ 1 }>
-                    <Column gap={ 1 }>
-                        <Flex alignItems="center" justifyContent="between" gap={ 1 }>
-                            <Text variant="white" small wrap>{ avatarInfo.name }</Text>
-                            <FaTimes className="cursor-pointer fa-icon" onClick={ onClose } />
-                        </Flex>
-                        <hr className="m-0" />
-                    </Column>
-                    <Column gap={ 1 }>
-                        <Flex position="relative" gap={ 1 }>
-                            { avatarInfo.stuffData.isUnique &&
-                                <div className="position-absolute end-0">
-                                    <LayoutLimitedEditionCompactPlateView uniqueNumber={ avatarInfo.stuffData.uniqueNumber } uniqueSeries={ avatarInfo.stuffData.uniqueSeries } />
-                                </div> }
-                            { (avatarInfo.stuffData.rarityLevel > -1) &&
-                                <div className="position-absolute end-0">
-                                    <LayoutRarityLevelView level={ avatarInfo.stuffData.rarityLevel } />
-                                </div> }
-                            { avatarInfo.image && avatarInfo.image.src.length && 
-                                <img className="d-block mx-auto" src={ avatarInfo.image.src } alt="" /> }
-                        </Flex>
-                        <hr className="m-0" />
-                    </Column>
-                    <Column gap={ 1 }>
-                        <Text fullWidth wrap textBreak variant="white" small>{ avatarInfo.description }</Text>
-                        <hr className="m-0" />
-                    </Column>
-                    <Column gap={ 1 }>
-                        <Flex alignItems="center" gap={ 1 }>
-                            <UserProfileIconView userId={ avatarInfo.ownerId } />
-                            <Text variant="white" small wrap>
-                                { LocalizeText('furni.owner', [ 'name' ], [ avatarInfo.ownerName ]) }
-                            </Text>
-                        </Flex>
-                        { (avatarInfo.purchaseOfferId > 0) &&
-                            <Flex>
-                                <Text variant="white" small underline pointer onClick={ event => processButtonAction('buy_one') }>
-                                    { LocalizeText('infostand.button.buy') }
-                                </Text>
-                            </Flex> }
-                    </Column>
-                    { (isJukeBox || isSongDisk) &&
-                        <Column gap={ 1 }>
-                            <hr className="m-0" />
-                            { (songId === -1) &&
-                                <Text variant="white" small wrap>
-                                    { LocalizeText('infostand.jukebox.text.not.playing') }
-                                </Text> }
-                            { !!songName.length &&
-                                <Flex alignItems="center" gap={ 1 }>
-                                    <Base className="icon disk-icon" />
-                                    <Text variant="white" small wrap>
-                                        { songName }
-                                    </Text>
-                                </Flex> }
-                            { !!songCreator.length &&
-                                <Flex alignItems="center" gap={ 1 }>
-                                    <Base className="icon disk-creator" />
-                                    <Text variant="white" small wrap>
-                                        { songCreator }
-                                    </Text>
-                                </Flex> }
-                        </Column> }
-                    <Column gap={ 1 }>
-                        { isCrackable &&
-                            <>
-                                <hr className="m-0" />
-                                <Text variant="white" small wrap>{ LocalizeText('infostand.crackable_furni.hits_remaining', [ 'hits', 'target' ], [ crackableHits.toString(), crackableTarget.toString() ]) }</Text>
-                            </> }
-                        { avatarInfo.groupId > 0 &&
-                            <>
-                                <hr className="m-0" />
-                                <Flex pointer alignItems="center" gap={ 2 } onClick={ () => GetGroupInformation(avatarInfo.groupId) }>
-                                    <LayoutBadgeImageView badgeCode={ getGroupBadgeCode() } isGroup={ true } />
-                                    <Text variant="white" underline>{ groupName }</Text>
-                                </Flex>
-                            </> }
-                        { godMode &&
-                            <>
-                                <hr className="m-0" />
-                                { canSeeFurniId && <Text small wrap variant="white">ID: { avatarInfo.id }</Text> }
-                                { (furniKeys.length > 0) &&
-                                    <>
-                                        <hr className="m-0"/>
-                                        <Column gap={ 1 }>
-                                            { furniKeys.map((key, index) =>
-                                            {
-                                                return (
-                                                    <Flex key={ index } alignItems="center" gap={ 1 }>
-                                                        <Text small wrap align="end" variant="white" className="col-4">{ key }</Text>
-                                                        <input type="text" className="form-control form-control-sm" value={ furniValues[index] } onChange={ event => onFurniSettingChange(index, event.target.value) }/>
-                                                    </Flex>);
-                                            }) }
-                                        </Column>
-                                    </> }
-                            </> }
-                        { (customKeys.length > 0) &&
-                            <>
-                                <hr className="m-0 my-1"/>
-                                <Column gap={ 1 }>
-                                    { customKeys.map((key, index) =>
-                                    {
-                                        return (
-                                            <Flex key={ index } alignItems="center" gap={ 1 }>
-                                                <Text small wrap align="end" variant="white" className="col-4">{ key }</Text>
-                                                <input type="text" className="form-control form-control-sm" value={ customValues[index] } onChange={ event => onCustomVariableChange(index, event.target.value) }/>
-                                            </Flex>);
-                                    }) }
-                                </Column>
-                            </> }
-                    </Column>
-                </Column>
-            </Column>
-            <Flex gap={ 1 } justifyContent="end">
-                { canMove &&
-                    <Button variant="dark" onClick={ event => processButtonAction('move') }>
-                        { LocalizeText('infostand.button.move') }
-                    </Button> }
-                { canRotate &&
-                    <Button variant="dark" onClick={ event => processButtonAction('rotate') }>
-                        { LocalizeText('infostand.button.rotate') }
-                    </Button> }
-                { (pickupMode !== PICKUP_MODE_NONE) &&
-                    <Button variant="dark" onClick={ event => processButtonAction('pickup') }>
-                        { LocalizeText((pickupMode === PICKUP_MODE_EJECT) ? 'infostand.button.eject' : 'infostand.button.pickup') }
-                    </Button> }
-                { canUse &&
-                    <Button variant="dark" onClick={ event => processButtonAction('use') }>
-                        { LocalizeText('infostand.button.use') }
-                    </Button> }
-                { ((furniKeys.length > 0 && furniValues.length > 0) && (furniKeys.length === furniValues.length)) &&
-                    <Button variant="dark" onClick={ () => processButtonAction('save_branding_configuration') }>
-                        { LocalizeText('save') }
-                    </Button> }
-                { ((customKeys.length > 0 && customValues.length > 0) && (customKeys.length === customValues.length)) &&
-                    <Button variant="dark" onClick={ () => processButtonAction('save_custom_variables') }>
-                        { LocalizeText('save') }
-                    </Button> }
-            </Flex>
-        </Column>
-    );
+    const imageHeight = Math.min(avatarInfo.image?.height || 40, 200);
+    const imageContainerHeight = Math.max(45, imageHeight + 10);
+    const showOwner = avatarInfo.ownerId !== 0;
+    const showGroup = avatarInfo.groupId > 0;
+    const showExpiration = avatarInfo.expiration >= 0 && avatarInfo.isOwner;
+    const rentedByOwner = avatarInfo.isOwner && avatarInfo.expiration >= 0;
+    const showCatalog = !rentedByOwner && avatarInfo.purchaseOfferId >= 0;
+    const showRent = !rentedByOwner && avatarInfo.rentOfferId >= 0;
+    const showExtend = rentedByOwner && avatarInfo.rentCouldBeUsedForBuyout;
+    const showBuyout = rentedByOwner && avatarInfo.purchaseCouldBeUsedForBuyout;
+    const showPurchaseButtons = showCatalog || showRent || showExtend || showBuyout;
+    const hasActions = canMove || canRotate || pickupMode !== PICKUP_MODE_NONE || canUse;
+    const showCustomVariables = customKeys.length > 0;
+    const customHeight = showCustomVariables ? 36 + (customKeys.length * 26) : 0;
+    const furniDetails = isCrackable
+        ? LocalizeText('infostand.crackable_furni.hits_remaining', [ 'hits', 'target' ], [ crackableHits.toString(), crackableTarget.toString() ])
+        : (canSeeFurniId ? `id: ${ avatarInfo.id }` : '');
+    const showFurniDetails = furniDetails.length > 0;
+    const rootWidth = Math.max(190, hasActions ? actionWidth : 0);
+    const rootHeight = panelHeight + (showCustomVariables ? customHeight + 10 : 0) + (hasActions ? 35 : 0);
+    const isBuilderClubFurni = avatarInfo.id >= 2147418112;
+    const isTemporaryFurni = avatarInfo.id >= 2147401728 && avatarInfo.id <= 2147418111;
+    const panelColor = isBuilderClubFurni ? 0x331C00 : (isTemporaryFurni ? 0x142B44 : 0x3D3D3D);
+    const spacerColor = isBuilderClubFurni ? 0xFF543D18 : (isTemporaryFurni ? 0xFF2F4C6B : 0xFF333333);
+    const slots: Partial<Record<FurniViewViewSlot, ReactNode>> = {
+        image: avatarInfo.image?.src ? <img className="furni-xml-image" src={ avatarInfo.image.src } alt="" /> : null,
+        owner_link: showOwner ? <UserProfileIconView userId={ avatarInfo.ownerId } /> : null,
+        group_badge_image: showGroup ? <LayoutBadgeImageView badgeCode={ getGroupBadgeCode() } isGroup /> : null,
+        unique_item_plaque_widget: avatarInfo.stuffData.isUnique
+            ? <LayoutLimitedEditionCompactPlateView uniqueNumber={ avatarInfo.stuffData.uniqueNumber } uniqueSeries={ avatarInfo.stuffData.uniqueSeries } />
+            : null,
+        rarity_item_overlay_widget: avatarInfo.stuffData.rarityLevel >= 0 ? <LayoutRarityLevelView level={ avatarInfo.stuffData.rarityLevel } /> : null,
+        variable_list: showCustomVariables ? <div className="furni-xml-variable-list">{ customKeys.map((key, index) =>
+            <label key={ key } className="furni-xml-variable-row">
+                <TruffleTextView format={ VOLTER_REGULAR_MODIFIED } color={ 0xFFFFFF } text={ key } />
+                <input value={ customValues[index] || '' } onChange={ event => updateCustomValue(index, event.currentTarget.value) } />
+            </label>) }</div> : null
+    };
+    const geometryOverrides = {
+        info_border: { x: rootWidth - 190, height: panelHeight },
+        infostand_element_list: { height: Math.max(1, panelHeight - 20) },
+        name_text: { height: nameHeight },
+        image: { height: imageHeight },
+        image_container: { height: imageContainerHeight },
+        unique_item_background_container: { height: imageContainerHeight },
+        unique_item_overlay_container: { height: imageContainerHeight },
+        rarity_item_overlay_container: { height: imageContainerHeight },
+        custom_variables: { x: rootWidth - 190, height: customHeight },
+        variable_list: { height: customKeys.length * 26 },
+        furni_details_text: { height: detailsHeight },
+        button_list: { x: rootWidth - actionWidth, width: actionWidth }
+    };
+
+    return <div ref={ panelRef } className="infostand-xml-controller-root">
+        <HabboLayoutRuntimeProvider controller={ {
+            rootSize: { width: rootWidth, height: rootHeight },
+            geometryOverrides,
+            colors: { info_border: panelColor },
+            backgroundColors: {
+                images_spacer: spacerColor,
+                owner_spacer: spacerColor,
+                group_details_spacer: spacerColor,
+                furni_details_spacer: spacerColor
+            }
+        } }>
+            <FurniViewView
+                className="nitro-infostand-furni-layout"
+                slots={ slots }
+                captions={ {
+                    name_text: avatarInfo.name,
+                    owner_name: avatarInfo.ownerName || '',
+                    group_name: groupName || '',
+                    expiration_text: showExpiration ? LocalizeText('infostand.rent.expiration', [ 'time' ], [ FriendlyTime.format(avatarInfo.expiration) ]) : '',
+                    pickup: LocalizeText(pickupMode === PICKUP_MODE_EJECT ? 'infostand.button.eject' : 'infostand.button.pickup'),
+                    furni_details_text: furniDetails
+                } }
+                visibility={ {
+                    nft_indicator: false,
+                    owner_spacer: showOwner,
+                    owner_region: showOwner,
+                    owner_link: showOwner,
+                    bcw_icon: false,
+                    temp_icon: false,
+                    group_details_spacer: showGroup,
+                    group_details_container: showGroup,
+                    group_badge_image: showGroup,
+                    group_name: showGroup,
+                    expiration_text: showExpiration,
+                    purchase_buttons: showPurchaseButtons,
+                    bc_place_button: false,
+                    catalog_button: showCatalog,
+                    rent_button: showRent,
+                    extend_button: showExtend,
+                    buyout_button: showBuyout,
+                    furni_details_spacer: showFurniDetails,
+                    furni_details_text: showFurniDetails,
+                    unique_item_background_container: avatarInfo.stuffData.isUnique,
+                    unique_item_overlay_container: avatarInfo.stuffData.isUnique,
+                    rarity_item_overlay_container: avatarInfo.stuffData.rarityLevel >= 0,
+                    custom_variables: showCustomVariables,
+                    button_list: hasActions,
+                    move: canMove,
+                    rotate: canRotate,
+                    pickup: pickupMode !== PICKUP_MODE_NONE,
+                    save_branding_configuration: false,
+                    use: canUse,
+                    wired_inspect: false,
+                    wired_chest_elements: false,
+                    name_extra_text: false,
+                    chest_item_count: false
+                } }
+                onClose={ onClose }
+                onAction={ (name, event) =>
+                {
+                    if(name === 'owner_region' && showOwner) GetUserProfile(avatarInfo.ownerId);
+                    if(name === 'group_details_container' && showGroup) GetGroupInformation(avatarInfo.groupId);
+                    if(name === 'catalog_button') CreateLinkEvent(`catalog/open/offerId/${ avatarInfo.purchaseOfferId }`);
+                    if(name === 'rent_button') CreateLinkEvent(`catalog/open/offerId/${ avatarInfo.rentOfferId }`);
+                    if(name === 'set_values') saveCustomVariables();
+                    if(!event.currentTarget.classList.contains('habbo-layout-node-button')) return;
+                    if(name === 'move') GetRoomEngine().processRoomObjectOperation(avatarInfo.id, avatarInfo.category, RoomObjectOperationType.OBJECT_MOVE);
+                    if(name === 'rotate') GetRoomEngine().processRoomObjectOperation(avatarInfo.id, avatarInfo.category, RoomObjectOperationType.OBJECT_ROTATE_POSITIVE);
+                    if(name === 'pickup') GetRoomEngine().processRoomObjectOperation(avatarInfo.id, avatarInfo.category, pickupMode === PICKUP_MODE_FULL ? RoomObjectOperationType.OBJECT_PICKUP : RoomObjectOperationType.OBJECT_EJECT);
+                    if(name === 'use') GetRoomEngine().useRoomObject(avatarInfo.id, avatarInfo.category);
+                } } />
+        </HabboLayoutRuntimeProvider>
+    </div>;
 }

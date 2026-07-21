@@ -10,6 +10,7 @@ interface ContextMenuViewProps extends BaseProps<HTMLDivElement>
     category: number;
     userType?: number;
     fades?: boolean;
+    fadeDelay?: number;
     onClose: () => void;
     collapsable?: boolean;
 }
@@ -27,7 +28,7 @@ let FADE_TIME = 1;
 
 export const ContextMenuView: FC<ContextMenuViewProps> = props =>
 {
-    const { objectId = -1, category = -1, userType = -1, fades = false, onClose = null, position = 'absolute', classNames = [], style = {}, children = null, collapsable = false, ...rest } = props;
+    const { objectId = -1, category = -1, userType = -1, fades = false, fadeDelay = FADE_DELAY, onClose = null, position = 'absolute', classNames = [], style = {}, children = null, collapsable = false, ...rest } = props;
     const [ pos, setPos ] = useState<{ x: number, y: number }>({ x: null, y: null });
     const [ opacity, setOpacity ] = useState(1);
     const [ isFading, setIsFading ] = useState(false);
@@ -60,11 +61,11 @@ export const ContextMenuView: FC<ContextMenuViewProps> = props =>
 
         if((userType > -1) && ((userType === RoomObjectType.USER) || (userType === RoomObjectType.BOT) || (userType === RoomObjectType.RENTABLE_BOT)))
         {
-            offset = (offset + ((bounds.height > 50) ? 15 : 0));
+            offset = (offset + ((bounds.height > 50) ? 25 : 0));
         }
         else
         {
-            offset = (offset - 14);
+            offset = (offset - 4);
         }
 
         FIXED_STACK.addValue((location.y - bounds.top));
@@ -146,10 +147,10 @@ export const ContextMenuView: FC<ContextMenuViewProps> = props =>
     {
         if(!fades) return;
 
-        const timeout = setTimeout(() => setIsFading(true), FADE_DELAY);
+        const timeout = setTimeout(() => setIsFading(true), fadeDelay);
 
         return () => clearTimeout(timeout);
-    }, [ fades ]);
+    }, [ fadeDelay, fades ]);
 
     useEffect(() =>
     {

@@ -63,6 +63,11 @@
         border-image-outset: 2px 0px 0px 0px;
         border-image-repeat: repeat repeat;
 
+        .truffle-chat-text {
+            display: inline-block;
+            vertical-align: top;
+        }
+
         .pointer {
             position: absolute;
             left: 50%;
@@ -98,6 +103,21 @@
 
         &.bubble-0 {
             border-image-source: url('@/assets/images/chat/chatbubbles/bubble_0_transparent.png');
+            min-height: 21px;
+
+            .chat-content {
+                position: relative;
+                top: 0;
+                min-height: 22px;
+                margin-left: 24px;
+                padding-top: 1px;
+                padding-bottom: 1px;
+            }
+
+            .user-image {
+                top: -20px;
+                left: -12.25px;
+            }
 
             .pointer {
                 background: url('@/assets/images/chat/chatbubbles/bubble_0_1_33_34_pointer.png');
@@ -697,7 +717,7 @@
 
             .user-image {
                 position: absolute;
-                top: -15px;
+                top: -16px;
                 left: -9.25px;
                 width: 45px;
                 height: 65px;

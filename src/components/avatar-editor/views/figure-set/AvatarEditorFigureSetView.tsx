@@ -1,7 +1,7 @@
 import { Dispatch, FC, SetStateAction, useCallback, useEffect, useRef } from 'react';
-import { AvatarEditorGridPartItem, CategoryData, IAvatarEditorCategoryModel } from '../../../../api';
-import { AutoGrid } from '../../../../common';
-import { AvatarEditorFigureSetItemView } from './AvatarEditorFigureSetItemView';
+import { AvatarEditorGridPartItem, CategoryData, CreateLinkEvent, GetConfiguration, IAvatarEditorCategoryModel } from '../../../../api';
+import { AvatarEditorXmlPartItemView } from '../AvatarEditorXmlControls';
+import { useAvatarEditorGridHeight } from '../useAvatarEditorGridHeight';
 
 export interface AvatarEditorFigureSetViewProps
 {
@@ -15,11 +15,27 @@ export const AvatarEditorFigureSetView: FC<AvatarEditorFigureSetViewProps> = pro
     const { model = null, category = null, setMaxPaletteCount = null } = props;
     const elementRef = useRef<HTMLDivElement>(null);
 
+    useAvatarEditorGridHeight(elementRef, category.parts.length, 50, 50);
+
     const selectPart = useCallback((item: AvatarEditorGridPartItem) =>
     {
+        if(item.isGetMore)
+        {
+            CreateLinkEvent(`catalog/open/${ GetConfiguration<string>('catalog.clothes.page', 'clothing') }`);
+
+            return;
+        }
+
         const index = category.parts.indexOf(item);
 
         if(index === -1) return;
+
+        if(item.isDisabled)
+        {
+            CreateLinkEvent('catalog/open/habbo_club');
+
+            return;
+        }
 
         model.selectPart(category.name, index);
 
@@ -36,9 +52,9 @@ export const AvatarEditorFigureSetView: FC<AvatarEditorFigureSetViewProps> = pro
     }, [ model, category ]);
 
     return (
-        <AutoGrid innerRef={ elementRef } columnCount={ 3 } columnMinHeight={ 50 }>
+        <div ref={ elementRef } className="avatar-editor-xml-grid avatar-editor-xml-parts-grid">
             { (category.parts.length > 0) && category.parts.map((item, index) =>
-                <AvatarEditorFigureSetItemView key={ index } partItem={ item } onClick={ event => selectPart(item) } />) }
-        </AutoGrid>
+                <AvatarEditorXmlPartItemView key={ index } item={ item } onSelect={ () => selectPart(item) } />) }
+        </div>
     );
 }

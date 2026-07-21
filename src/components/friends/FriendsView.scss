@@ -105,47 +105,98 @@
     width: $friends-list-width;
 }
 
-.friend-bar {
+.xml-friend-bar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    height: 48px;
+    overflow: visible;
+    transition: width 140ms cubic-bezier(.22, 1, .36, 1);
+    image-rendering: pixelated;
+    pointer-events: auto;
 
-    .friend-bar-button {
-        z-index: 2;
+    > .generated-new-bar-view {
+        position: absolute;
+        left: 0;
+        bottom: 0;
     }
 
-    .friend-bar-item {
-        width: 130px;
-        margin: 0 3px;
-        z-index: 0;
-        position: relative;
-        padding-left:38px;
-        text-align: left;
-
-        &.friend-bar-item-active {
-            margin-bottom:21px;
-        }
-
-        .friend-bar-item-head {
-            &.avatar {
-                top: -30px;
-                left: -30px;
-            }
-            &.group {
-                top: -5px;
-                left: -5px;
-            }
-
-            pointer-events: none;
-        }
-
-        &.friend-bar-search {
-            .friend-bar-item-head {
-                top: -3px;
-                left: 5px;
-                width: 31px;
-                height: 34px;
-                background-image: url('@/assets/images/toolbar/friend-search.png');
-            }
-        }
+    [data-habbo-node-name="list"] > .habbo-layout-appended-slot,
+    [data-habbo-node-name="icons"] > .habbo-layout-appended-slot,
+    [data-habbo-node-name="pieces"] > .habbo-layout-appended-slot {
+        overflow: visible;
     }
+}
+
+.xml-friend-bar-list {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    width: max-content;
+    height: 38px;
+    overflow: visible;
+}
+
+.xml-friend-entity-tab,
+.xml-friend-find-tab {
+    position: relative;
+    flex: 0 0 127px;
+    width: 127px;
+    overflow: visible;
+
+    &.is-selected { overflow: visible; }
+
+    > .habbo-layout-view {
+        position: absolute;
+        inset: 0;
+    }
+}
+
+.xml-friend-avatar {
+    display: block;
+    width: 50px;
+    height: 50px;
+    image-rendering: pixelated;
+}
+
+.xml-friend-group-badge {
+    width: 40px;
+    height: 40px;
+}
+
+.xml-friend-entity-runtime-pieces {
+    position: absolute;
+    top: 35px;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    width: 121px;
+
+    > .generated-new-controls-view { margin-left: 30px; }
+}
+
+.xml-friend-notification-icons {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    gap: 2px;
+    transform: translateX(-100%);
+
+    canvas {
+        width: 25px;
+        height: 25px;
+    }
+}
+
+.xml-friend-request-counter {
+    position: absolute;
+    top: 0;
+    right: 5px;
+    pointer-events: none;
 }
 
 .nitro-friends-messenger {

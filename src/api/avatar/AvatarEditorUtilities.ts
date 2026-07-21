@@ -162,16 +162,13 @@ export class AvatarEditorUtilities
 
         partItems.sort(this.clubItemsFirst ? this.clubSorter : this.noobSorter);
 
-        // if(this._forceSellableClothingVisibility || GetNitroInstance().getConfiguration<boolean>("avatareditor.support.sellablefurni", false))
-        // {
-        //     _local_31 = (this._manager.windowManager.assets.getAssetByName("camera_zoom_in") as BitmapDataAsset);
-        //     _local_32 = (_local_31.content as BitmapData).clone();
-        //     _local_33 = (AvatarEditorView._Str_6802.clone() as IWindowContainer);
-        //     _local_33.name = AvatarEditorGridView.GET_MORE;
-        //     _local_7 = new AvatarEditorGridPartItem(_local_33, k, null, null, false);
-        //     _local_7._Str_3093 = _local_32;
-        //     _local_3.push(_local_7);
-        // }
+        if(GetConfiguration<boolean>('avatareditor.support.sellablefurni', false))
+        {
+            const getMoreItem = new AvatarEditorGridPartItem(null, null, false);
+
+            getMoreItem.isGetMore = true;
+            partItems.push(getMoreItem);
+        }
 
         i = 0;
 

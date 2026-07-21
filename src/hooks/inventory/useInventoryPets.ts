@@ -11,6 +11,7 @@ let petMsgFragments: Map<number, PetData>[] = null;
 const useInventoryPetsState = () =>
 {
     const [ needsUpdate, setNeedsUpdate ] = useState(true);
+    const [ isLoading, setIsLoading ] = useState(true);
     const [ petItems, setPetItems ] = useState<IPetItem[]>([]);
     const [ selectedPet, setSelectedPet ] = useState<IPetItem>(null);
     const { isVisible = false, activate = null, deactivate = null } = useSharedVisibility();
@@ -36,6 +37,7 @@ const useInventoryPetsState = () =>
         });
 
         petMsgFragments = null;
+        setIsLoading(false);
     });
 
     useMessageEvent<PetAddedToInventoryEvent>(PetAddedToInventoryEvent, event =>
@@ -96,12 +98,13 @@ const useInventoryPetsState = () =>
     {
         if(!isVisible || !needsUpdate) return;
 
+        setIsLoading(true);
         SendMessageComposer(new RequestPetsComposer());
 
         setNeedsUpdate(false);
     }, [ isVisible, needsUpdate ]);
 
-    return { petItems, selectedPet, setSelectedPet, activate, deactivate };
+    return { isLoading, petItems, selectedPet, setSelectedPet, activate, deactivate };
 }
 
 export const useInventoryPets = () => useBetween(useInventoryPetsState);

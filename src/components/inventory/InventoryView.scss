@@ -1,11 +1,313 @@
 .nitro-inventory {
-    width: $inventory-width;
-    height: $inventory-height;
+    &:not(.inventory-layout) {
+        width: 490px;
+        min-width: 490px;
+        max-width: 490px;
+        height: 342px;
+        min-height: 342px;
+    }
 
-    .empty-image {
-        background: url('@/assets/images/inventory/empty.png');
-        width: 129px;
-        height: 181px;
+    canvas { max-width: none; }
+
+    canvas[role='img'] {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        height: auto !important;
+        max-width: none !important;
+    }
+
+    .inventory-search {
+        position: absolute;
+        top: 3px;
+        left: 4px;
+        width: 139px;
+        height: 20px;
+        z-index: 2;
+    }
+
+    .inventory-search-field {
+        position: absolute;
+        inset: 0;
+        width: 139px;
+        height: 20px;
+        overflow: hidden;
+
+        > .habbo-skin-view {
+            position: absolute;
+            inset: 0;
+            display: block;
+            width: 139px;
+            height: 20px;
+            image-rendering: pixelated;
+            pointer-events: none;
+        }
+
+        > .inventory-search-canvas {
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            display: block;
+            width: 122px;
+            height: 15px;
+            image-rendering: pixelated;
+            pointer-events: none;
+        }
+
+        > input {
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            width: 122px;
+            height: 15px;
+            padding: 0 2px;
+            border: 0;
+            outline: 0;
+            color: transparent;
+            caret-color: transparent;
+            background: transparent;
+            box-shadow: none;
+            font-size: 1px;
+
+            &::selection { color: transparent; background: transparent; }
+        }
+    }
+
+    .inventory-search-clear {
+        position: absolute;
+        top: 0;
+        left: 120px;
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        border: 0;
+        background: transparent url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAMAgMAAADJx68NAAAACVBMVEX///9mZmb///+ofUk6AAAAAXRSTlMAQObYZgAAAD5JREFUeF4NyLENgCAQhtFPowkMcCPAHDT0FPzJlTbuQesA7OtVL3lcNOwYqE+2nKJG1uIOTfFv/OfU8yGxftHPCVvoLbDmAAAAAElFTkSuQmCC') 4px 4px / 11px 12px no-repeat;
+        image-rendering: pixelated;
+    }
+
+    .inventory-select {
+        position: absolute;
+        top: 2px;
+        left: 150px;
+        width: 119px;
+        height: 21px;
+        z-index: 3;
+
+        + .inventory-select { left: 274px; }
+
+        > .habbo-skin-view {
+            position: absolute;
+            inset: 0;
+            width: 119px;
+            height: 21px;
+            image-rendering: pixelated;
+            pointer-events: none;
+        }
+
+        .inventory-select-text {
+            position: absolute;
+            top: 2px;
+            left: 5px;
+            width: 91px;
+            height: 17px;
+            overflow: hidden;
+            pointer-events: none;
+
+            canvas { display: block; image-rendering: pixelated; }
+        }
+
+        .inventory-select-toggle {
+            position: absolute;
+            z-index: 2;
+            inset: 0;
+            width: 119px;
+            height: 21px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+    }
+
+    .inventory-grid-cache,
+    .inventory-grid-page-cache,
+    .inventory-grid-wrap {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    .inventory-grid-page-cache.is-hidden {
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    .inventory-retained-grid {
+        position: absolute;
+        inset: 0;
+
+        &.is-hidden {
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        > .inventory-grid-cache {
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    .inventory-grid-scroll {
+        position: absolute;
+        inset: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar { display: none; }
+    }
+
+    .inventory-grid-has-overflow .inventory-grid-scroll { right: 17px; }
+
+    .inventory-grid-paged .inventory-grid-scroll { bottom: 13px; }
+
+    .inventory-grid-spacer {
+        position: relative;
+        width: 100%;
+        min-height: 100%;
+    }
+
+    .inventory-item-grid {
+        position: absolute;
+        left: 0;
+        display: grid;
+        grid-auto-rows: 42px;
+        gap: 2px;
+        align-content: start;
+        width: 100%;
+        overflow: visible;
+    }
+
+    .inventory-scrollbar {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 17px;
+    }
+
+    .inventory-grid-paged .inventory-scrollbar { bottom: 13px; }
+
+    .inventory-scrollbar button {
+        position: absolute;
+        left: 0;
+        width: 17px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+
+    .inventory-scrollbar canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        pointer-events: none;
+    }
+
+    .inventory-scroll-up { top: 0; height: 16px; }
+    .inventory-scroll-down { bottom: 0; height: 16px; }
+    .inventory-scroll-track { top: 16px; bottom: 16px; height: auto; }
+    .inventory-scroll-thumb { z-index: 1; min-height: 12px; cursor: ns-resize; }
+
+    .inventory-grid-footer {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: flex;
+        align-items: flex-start;
+        width: 100%;
+        height: 13px;
+    }
+
+    .inventory-pages { display: flex; gap: 2px; height: 14px; }
+    .inventory-pages button { display: block; height: 14px; padding: 0; border: 0; background: transparent; }
+    .inventory-pages canvas { display: block; image-rendering: pixelated; }
+
+    .inventory-thumb.layout-grid-item {
+        position: relative;
+        width: 42px;
+        height: 42px !important;
+        min-height: 42px !important;
+        padding: 1px;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        overflow: visible !important;
+    }
+
+    .inventory-thumb > .habbo-skin-view {
+        position: absolute;
+        top: 1px;
+        left: 1px;
+        width: 40px;
+        height: 40px;
+        z-index: 0;
+        image-rendering: pixelated;
+    }
+
+    .inventory-thumb-image {
+        position: absolute;
+        inset: 1px;
+        z-index: 1;
+        width: 40px;
+        height: 40px;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+
+    .inventory-thumb > .pet-image,
+    .inventory-thumb > .avatar-image,
+    .inventory-thumb > .badge-image {
+        position: relative;
+        z-index: 1;
+        width: 40px;
+        height: 40px;
+    }
+
+    .inventory-thumb > .avatar-image { background-position: center -35px; }
+
+    .inventory-thumb.active:after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        width: 42px;
+        height: 42px;
+        background: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACoAAAAqBAMAAAA37dRoAAAAD1BMVEX///8AAAAAAAD///8AAAChngBBAAAAA3RSTlMAfwBS0aHnAAAASklEQVR4Xu3SwQmAQAxE0XHdAhQsIGwFwqSASLb/mrxnsABh3/GfP0afVQxYsvKGThVIoqIjb6n7r+uqq369TuW4qB5sUx2wU7UXfCszmsWstbgAAAAASUVORK5CYII=') no-repeat;
+        pointer-events: none;
+    }
+
+    .inventory-thumb .nitro-item-count { display: none; }
+
+    .inventory-thumb-count {
+        position: absolute;
+        top: 2px;
+        right: 3px;
+        z-index: 3;
+        display: flex;
+        align-items: flex-start;
+        min-width: 6px;
+        width: max-content;
+        height: 15px;
+        padding: 1px 0 0 1px;
+        overflow: hidden;
+        background: #2f6982;
+        box-sizing: border-box;
+
+        canvas { position: relative; display: block; background: #ffffff; image-rendering: pixelated; }
     }
 
     .trade-button {
@@ -13,5 +315,45 @@
         font-size: 8px;
         padding: 1px 2px;
         z-index: 5;
+    }
+}
+
+.inventory-select-portal {
+    position: fixed;
+    display: block;
+    padding: 2px;
+    overflow-y: auto;
+    z-index: 10000;
+    box-sizing: border-box;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar { display: none; }
+
+    > .habbo-skin-view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+
+    .inventory-select-options { position: relative; z-index: 1; display: flex; flex-direction: column; width: 100%; }
+
+    button {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        flex: 0 0 15px;
+        width: 100%;
+        min-height: 15px;
+        padding: 1px 4px 2px;
+        border: 0;
+        background: transparent;
+        text-align: left;
+        overflow: hidden;
+
+        > .habbo-skin-view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+        > canvas:last-child { position: relative; z-index: 1; display: block; image-rendering: pixelated; }
+    }
+
+    &.family-ubuntu button {
+        align-items: flex-start;
+        flex-basis: 19px;
+        min-height: 19px;
+        padding: 2px 4px 4px;
     }
 }

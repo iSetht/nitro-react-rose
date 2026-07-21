@@ -1,13 +1,11 @@
 import { AvatarAction, AvatarExpressionEnum, RoomControllerLevel, RoomObjectCategory, RoomUnitDropHandItemComposer } from '@nitrots/nitro-renderer';
-import { Dispatch, FC, SetStateAction, useState } from 'react';
-import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
-import { AvatarInfoUser, CreateLinkEvent, DispatchUiEvent, GetCanStandUp, GetCanUseExpression, GetOwnPosture, GetUserProfile, HasHabboClub, HasHabboVip, IsRidingHorse, LocalizeText, PostureTypeEnum, SendMessageComposer } from '../../../../../api';
-import { Flex, LayoutCurrencyIcon } from '../../../../../common';
+import { Dispatch, FC, ReactNode, SetStateAction, useState } from 'react';
+import { AvatarInfoUser, CreateLinkEvent, DispatchUiEvent, GetCanStandUp, GetCanUseExpression, GetOwnPosture, GetUserProfile, HasHabboClub, HasHabboVip, IsRidingHorse, PostureTypeEnum, SendMessageComposer } from '../../../../../api';
+import { HabboBitmapView } from '../../../../../common/habbo';
 import { HelpNameChangeEvent } from '../../../../../events';
 import { useRoom } from '../../../../../hooks';
-import { ContextMenuHeaderView } from '../../context-menu/ContextMenuHeaderView';
-import { ContextMenuListItemView } from '../../context-menu/ContextMenuListItemView';
-import { ContextMenuView } from '../../context-menu/ContextMenuView';
+import { ContextMenuWidgetView } from '../layouts/ContextMenuWidgetView';
+import { XmlContextMenuView, xmlMenuListHeight, xmlMenuVisibility } from './XmlContextMenuView';
 
 interface AvatarInfoWidgetOwnAvatarViewProps
 {
@@ -19,274 +17,87 @@ interface AvatarInfoWidgetOwnAvatarViewProps
 
 const MODE_NORMAL = 0;
 const MODE_CLUB_DANCES = 1;
-const MODE_NAME_CHANGE = 2;
 const MODE_EXPRESSIONS = 3;
 const MODE_SIGNS = 4;
+const ACTIONS = [ 'change_name', 'decorate', 'change_looks', 'sit', 'stand', 'wave', 'blow', '67', 'jump', 'laugh', 'idle', 'expressions', 'dance_menu', 'dance', 'dance_stop', 'dance_1', 'dance_2', 'dance_3', 'dance_4', 'signs_grid', 'signs', 'back', 'handitem', 'effects', 'more', 'wired_inspect' ] as const;
+const SIGN_ASSETS = [ 'sign_icon_heart', 'sign_icon_skull', 'sign_icon_13', 'sign_icon_14', 'sign_icon_15', 'sign_icon_16', 'sign_icon_17' ] as const;
 
 export const AvatarInfoWidgetOwnAvatarView: FC<AvatarInfoWidgetOwnAvatarViewProps> = props =>
 {
     const { avatarInfo = null, isDancing = false, setIsDecorating = null, onClose = null } = props;
     const [ mode, setMode ] = useState((isDancing && HasHabboClub()) ? MODE_CLUB_DANCES : MODE_NORMAL);
     const { roomSession = null } = useRoom();
-
+    const isRidingHorse = IsRidingHorse();
     const processAction = (name: string) =>
     {
         let hideMenu = true;
 
-        if(name)
+        if(name.startsWith('sign_')) roomSession.sendSignMessage(parseInt(name.split('_')[1]));
+        else switch(name)
         {
-            if(name.startsWith('sign_'))
-            {
-                const sign = parseInt(name.split('_')[1]);
-
-                roomSession.sendSignMessage(sign);
-            }
-            else
-            {
-                switch(name)
-                {
-                    case 'decorate':
-                        setIsDecorating(true);
-                        break;
-                    case 'change_name':
-                        DispatchUiEvent(new HelpNameChangeEvent(HelpNameChangeEvent.INIT));
-                        break;
-                    case 'change_looks':
-                        CreateLinkEvent('avatar-editor/show');
-                        break;
-                    case 'expressions':
-                        hideMenu = false;
-                        setMode(MODE_EXPRESSIONS);
-                        break;
-                    case 'sit':
-                        roomSession.sendPostureMessage(PostureTypeEnum.POSTURE_SIT);
-                        break;
-                    case 'stand':
-                        roomSession.sendPostureMessage(PostureTypeEnum.POSTURE_STAND);
-                        break;
-                    case 'wave':
-                        roomSession.sendExpressionMessage(AvatarExpressionEnum.WAVE.ordinal);
-                        break;
-                    case 'blow':
-                        roomSession.sendExpressionMessage(AvatarExpressionEnum.BLOW.ordinal);
-                        break;
-                    case 'laugh':
-                        roomSession.sendExpressionMessage(AvatarExpressionEnum.LAUGH.ordinal);
-                        break;
-                    case 'idle':
-                        roomSession.sendExpressionMessage(AvatarExpressionEnum.IDLE.ordinal);
-                        break;
-                    case 'dance_menu':
-                        hideMenu = false;
-                        setMode(MODE_CLUB_DANCES);
-                        break;
-                    case 'dance':
-                        roomSession.sendDanceMessage(1);
-                        break;
-                    case 'dance_stop':
-                        roomSession.sendDanceMessage(0);
-                        break;
-                    case 'dance_1':
-                    case 'dance_2':
-                    case 'dance_3':
-                    case 'dance_4':
-                        roomSession.sendDanceMessage(parseInt(name.charAt((name.length - 1))));
-                        break;
-                    case 'signs':
-                        hideMenu = false;
-                        setMode(MODE_SIGNS);
-                        break;
-                    case 'back':
-                        hideMenu = false;
-                        setMode(MODE_NORMAL);
-                        break;
-                    case 'drop_carry_item':
-                        SendMessageComposer(new RoomUnitDropHandItemComposer());
-                        break;
-                }
-            }
+            case 'profile_link': GetUserProfile(avatarInfo.webID); break;
+            case 'decorate': setIsDecorating(true); break;
+            case 'change_name': DispatchUiEvent(new HelpNameChangeEvent(HelpNameChangeEvent.INIT)); break;
+            case 'change_looks': CreateLinkEvent('avatar-editor/show'); break;
+            case 'expressions': hideMenu = false; setMode(MODE_EXPRESSIONS); break;
+            case 'sit': roomSession.sendPostureMessage(PostureTypeEnum.POSTURE_SIT); break;
+            case 'stand': roomSession.sendPostureMessage(PostureTypeEnum.POSTURE_STAND); break;
+            case 'wave': roomSession.sendExpressionMessage(AvatarExpressionEnum.WAVE.ordinal); break;
+            case 'blow': roomSession.sendExpressionMessage(AvatarExpressionEnum.BLOW.ordinal); break;
+            case 'laugh': roomSession.sendExpressionMessage(AvatarExpressionEnum.LAUGH.ordinal); break;
+            case 'idle': roomSession.sendExpressionMessage(AvatarExpressionEnum.IDLE.ordinal); break;
+            case 'dance_menu': hideMenu = false; setMode(MODE_CLUB_DANCES); break;
+            case 'dance': roomSession.sendDanceMessage(1); break;
+            case 'dance_stop': roomSession.sendDanceMessage(0); break;
+            case 'dance_1': case 'dance_2': case 'dance_3': case 'dance_4': roomSession.sendDanceMessage(parseInt(name.slice(-1))); break;
+            case 'signs': hideMenu = false; setMode(MODE_SIGNS); break;
+            case 'back': hideMenu = false; setMode(MODE_NORMAL); break;
+            case 'handitem': SendMessageComposer(new RoomUnitDropHandItemComposer()); break;
+            default: hideMenu = false;
         }
 
         if(hideMenu) onClose();
+    };
+    let visible: string[] = [];
+
+    if(mode === MODE_NORMAL)
+    {
+        visible = [
+            ...(avatarInfo.allowNameChange ? [ 'change_name' ] : []),
+            ...((avatarInfo.amIOwner || avatarInfo.amIAnyRoomController || avatarInfo.roomControllerLevel > RoomControllerLevel.GUEST) ? [ 'decorate' ] : []),
+            'change_looks',
+            ...(HasHabboClub() && !isRidingHorse ? [ 'dance_menu' ] : !isRidingHorse ? [ isDancing ? 'dance_stop' : 'dance' ] : []),
+            'expressions', 'signs',
+            ...(avatarInfo.carryItem > 0 ? [ 'handitem' ] : [])
+        ];
     }
+    else if(mode === MODE_CLUB_DANCES) visible = [ ...(isDancing ? [ 'dance_stop' ] : []), 'dance_1', 'dance_2', 'dance_3', 'dance_4', 'back' ];
+    else if(mode === MODE_EXPRESSIONS) visible = [
+        ...(GetOwnPosture() === AvatarAction.POSTURE_STAND ? [ 'sit' ] : []),
+        ...(GetCanStandUp() ? [ 'stand' ] : []),
+        ...(GetCanUseExpression() ? [ 'wave', 'laugh', 'blow' ] : []),
+        'idle', 'back'
+    ];
+    else if(mode === MODE_SIGNS) visible = [ 'signs_grid', 'back' ];
 
-    const isShowDecorate = () => (avatarInfo.amIOwner || avatarInfo.amIAnyRoomController || (avatarInfo.roomControllerLevel > RoomControllerLevel.GUEST));
-    
-    const isRidingHorse = IsRidingHorse();
+    const slots = SIGN_ASSETS.reduce<Partial<Record<string, ReactNode>>>((result, assetName) =>
+    {
+        result[assetName] = <HabboBitmapView className="habbo-layout-static-bitmap" assetName={ assetName } alt="" stretchedX={ false } stretchedY={ false } pivotPoint="center" />;
+        return result;
+    }, {});
+    const rowHeights = visible.map(name => name === 'signs_grid' ? 152 : 26);
 
-    return (
-        <ContextMenuView objectId={ avatarInfo.roomIndex } category={ RoomObjectCategory.UNIT } userType={ avatarInfo.userType } onClose={ onClose } collapsable={ true }>
-            
-            <ContextMenuHeaderView className="cursor-pointer" onClick={ event => GetUserProfile(avatarInfo.webID) }>
-                { avatarInfo.name }
-            </ContextMenuHeaderView>
-            { (mode === MODE_NORMAL) &&
-                <>
-                    { avatarInfo.allowNameChange &&
-                        <ContextMenuListItemView onClick={ event => processAction('change_name') }>
-                            { LocalizeText('widget.avatar.change_name') }
-                        </ContextMenuListItemView> }
-                    { isShowDecorate() &&
-                        <ContextMenuListItemView onClick={ event => processAction('decorate') }>
-                            { LocalizeText('widget.avatar.decorate') }
-                        </ContextMenuListItemView> }
-                    <ContextMenuListItemView onClick={ event => processAction('change_looks') }>
-                        { LocalizeText('widget.memenu.myclothes') }
-                    </ContextMenuListItemView>
-                    { (HasHabboClub() && !isRidingHorse) &&
-                        <ContextMenuListItemView onClick={ event => processAction('dance_menu') }>
-                            <FaChevronRight className="right fa-icon" />
-                            { LocalizeText('widget.memenu.dance') }
-                        </ContextMenuListItemView> }
-                    { (!isDancing && !HasHabboClub() && !isRidingHorse) &&
-                        <ContextMenuListItemView onClick={ event => processAction('dance') }>
-                            { LocalizeText('widget.memenu.dance') }
-                        </ContextMenuListItemView> }
-                    { (isDancing && !HasHabboClub() && !isRidingHorse) &&
-                        <ContextMenuListItemView onClick={ event => processAction('dance_stop') }>
-                            { LocalizeText('widget.memenu.dance.stop') }
-                        </ContextMenuListItemView> }
-                    <ContextMenuListItemView onClick={ event => processAction('expressions') }>
-                        <FaChevronRight className="right fa-icon" />
-                        { LocalizeText('infostand.link.expressions') }
-                    </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('signs') }>
-                        <FaChevronRight className="right fa-icon" />
-                        { LocalizeText('infostand.show.signs') }
-                    </ContextMenuListItemView>
-                    { (avatarInfo.carryItem > 0) &&
-                        <ContextMenuListItemView onClick={ event => processAction('drop_carry_item') }>
-                            { LocalizeText('avatar.widget.drop_hand_item') }
-                        </ContextMenuListItemView> }
-                </> }
-            { (mode === MODE_CLUB_DANCES) &&
-                <>
-                    { isDancing &&
-                        <ContextMenuListItemView onClick={ event => processAction('dance_stop') }>
-                            { LocalizeText('widget.memenu.dance.stop') }
-                        </ContextMenuListItemView> }
-                    <ContextMenuListItemView onClick={ event => processAction('dance_1') }>
-                        { LocalizeText('widget.memenu.dance1') }
-                    </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('dance_2') }>
-                        { LocalizeText('widget.memenu.dance2') }
-                    </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('dance_3') }>
-                        { LocalizeText('widget.memenu.dance3') }
-                    </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('dance_4') }>
-                        { LocalizeText('widget.memenu.dance4') }
-                    </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('back') }>
-                        <FaChevronLeft className="left fa-icon" />
-                        { LocalizeText('generic.back') }
-                    </ContextMenuListItemView>
-                </> }
-            { (mode === MODE_EXPRESSIONS) &&
-                <>
-                    { (GetOwnPosture() === AvatarAction.POSTURE_STAND) &&
-                        <ContextMenuListItemView onClick={ event => processAction('sit') }>
-                            { LocalizeText('widget.memenu.sit') }
-                        </ContextMenuListItemView> }
-                    { GetCanStandUp() &&
-                        <ContextMenuListItemView onClick={ event => processAction('stand') }>
-                            { LocalizeText('widget.memenu.stand') }
-                        </ContextMenuListItemView> }
-                    { GetCanUseExpression() &&
-                        <ContextMenuListItemView onClick={ event => processAction('wave') }>
-                            { LocalizeText('widget.memenu.wave') }
-                        </ContextMenuListItemView> }
-                    { GetCanUseExpression() &&
-                        <ContextMenuListItemView disabled={ !HasHabboVip() } onClick={ event => processAction('laugh') }>
-                            { !HasHabboVip() && <LayoutCurrencyIcon type="hc" /> }
-                            { LocalizeText('widget.memenu.laugh') }
-                        </ContextMenuListItemView> }
-                    { GetCanUseExpression() &&
-                        <ContextMenuListItemView disabled={ !HasHabboVip() } onClick={ event => processAction('blow') }>
-                            { !HasHabboVip() && <LayoutCurrencyIcon type="hc" /> }
-                            { LocalizeText('widget.memenu.blow') }
-                        </ContextMenuListItemView> }
-                    <ContextMenuListItemView onClick={ event => processAction('idle') }>
-                        { LocalizeText('widget.memenu.idle') }
-                    </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('back') }>
-                        <FaChevronLeft className="left fa-icon" />
-                        { LocalizeText('generic.back') }
-                    </ContextMenuListItemView>
-                </> }
-            { (mode === MODE_SIGNS) &&
-                <>
-                    <Flex className="menu-list-split-3">
-                        <ContextMenuListItemView onClick={ event => processAction('sign_1') }>
-                            1
-                        </ContextMenuListItemView>
-                        <ContextMenuListItemView onClick={ event => processAction('sign_2') }>
-                            2
-                        </ContextMenuListItemView>
-                        <ContextMenuListItemView onClick={ event => processAction('sign_3') }>
-                            3
-                        </ContextMenuListItemView>
-                    </Flex>
-                    <Flex className="menu-list-split-3">
-                        <ContextMenuListItemView onClick={ event => processAction('sign_4') }>
-                            4
-                        </ContextMenuListItemView>
-                        <ContextMenuListItemView onClick={ event => processAction('sign_5') }>
-                            5
-                        </ContextMenuListItemView>
-                        <ContextMenuListItemView onClick={ event => processAction('sign_6') }>
-                            6
-                        </ContextMenuListItemView>
-                    </Flex>
-                    <Flex className="menu-list-split-3">
-                        <ContextMenuListItemView onClick={ event => processAction('sign_7') }>
-                            7
-                        </ContextMenuListItemView>
-                        <ContextMenuListItemView onClick={ event => processAction('sign_8') }>
-                            8
-                        </ContextMenuListItemView>
-                        <ContextMenuListItemView onClick={ event => processAction('sign_9') }>
-                            9
-                        </ContextMenuListItemView>
-                    </Flex>
-                    <Flex className="menu-list-split-3">
-                        <ContextMenuListItemView onClick={ event => processAction('sign_10') }>
-                            10
-                        </ContextMenuListItemView>
-                        <ContextMenuListItemView onClick={ event => processAction('sign_11') }>
-                            <i className="icon icon-sign-heart" />
-                        </ContextMenuListItemView>
-                        <ContextMenuListItemView onClick={ event => processAction('sign_12') }>
-                            <i className="icon icon-sign-skull" />
-                        </ContextMenuListItemView>
-                    </Flex>
-                    <Flex className="menu-list-split-3">
-                        <ContextMenuListItemView onClick={ event => processAction('sign_0') }>
-                            0
-                        </ContextMenuListItemView>
-                        <ContextMenuListItemView onClick={ event => processAction('sign_13') }>
-                            <i className="icon icon-sign-exclamation" />
-                        </ContextMenuListItemView>
-                        <ContextMenuListItemView onClick={ event => processAction('sign_15') }>
-                            <i className="icon icon-sign-smile" />
-                        </ContextMenuListItemView>
-                    </Flex>
-                    <Flex className="menu-list-split-3">
-                        <ContextMenuListItemView onClick={ event => processAction('sign_14') }>
-                            <i className="icon icon-sign-soccer" />
-                        </ContextMenuListItemView>
-                        <ContextMenuListItemView onClick={ event => processAction('sign_17') }>
-                            <i className="icon icon-sign-yellow" />
-                        </ContextMenuListItemView>
-                        <ContextMenuListItemView onClick={ event => processAction('sign_16') }>
-                            <i className="icon icon-sign-red" />
-                        </ContextMenuListItemView>
-                    </Flex>
-                    <ContextMenuListItemView onClick={ event => processAction('back') }>
-                        <FaChevronLeft className="left fa-icon" />
-                        { LocalizeText('generic.back') }
-                    </ContextMenuListItemView>
-                </> }
-        </ContextMenuView>
-    );
-}
+    return <XmlContextMenuView
+        objectId={ avatarInfo.roomIndex }
+        category={ RoomObjectCategory.UNIT }
+        userType={ avatarInfo.userType }
+        width={ 115 }
+        listHeight={ xmlMenuListHeight(...rowHeights) }
+        layout={ ContextMenuWidgetView }
+        visibility={ xmlMenuVisibility(ACTIONS, visible) }
+        captions={ { name: avatarInfo.name } }
+        slots={ slots }
+        enabled={ { laugh: HasHabboVip(), blow: HasHabboVip() } }
+        onAction={ processAction }
+        onClose={ onClose } />;
+};

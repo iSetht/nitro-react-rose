@@ -10,4 +10,5 @@ export * from './FigureGenerator';
 export * from './HeadModel';
 export * from './IAvatarEditorCategoryModel';
 export * from './LegModel';
+export * from './MiscModel';
 export * from './TorsoModel';

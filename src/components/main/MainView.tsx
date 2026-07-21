@@ -17,7 +17,7 @@ import { GuideToolView } from '../guide-tool/GuideToolView';
 import { HcCenterView } from '../hc-center/HcCenterView';
 import { HelpView } from '../help/HelpView';
 import { HotelView } from '../hotel-view/HotelView';
-import { InventoryView } from '../inventory/InventoryView';
+import { InventoryContainer } from '../inventory/views/InventoryContainer';
 import { ModToolsView } from '../mod-tools/ModToolsView';
 import { NavigatorView } from '../navigator/NavigatorView';
 import { NitropediaView } from '../nitropedia/NitropediaView';
@@ -92,7 +92,7 @@ export const MainView: FC<{}> = props =>
             <AvatarEditorView />
             <AchievementsView />
             <NavigatorView />
-            <InventoryView />
+            <InventoryContainer />
             <CatalogView />
             <FriendsView />
             <RightSideView />

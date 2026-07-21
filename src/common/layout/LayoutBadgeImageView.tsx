@@ -1,7 +1,11 @@
 import { BadgeImageReadyEvent, NitroSprite, TextureUtils } from '@nitrots/nitro-renderer';
 import { CSSProperties, FC, useEffect, useMemo, useState } from 'react';
 import { GetConfiguration, GetSessionDataManager, LocalizeBadgeDescription, LocalizeBadgeName, LocalizeText } from '../../api';
+import { HabboNineSlice, TruffleTextView, VOLTER_BOLD_MODIFIED, VOLTER_REGULAR_MODIFIED } from '../../truffle';
 import { Base, BaseProps } from '../Base';
+
+export const BADGE_DETAILS_TEXT_WIDTH = 250;
+export const BADGE_TITLE_FORMAT = { ...VOLTER_BOLD_MODIFIED, color: 0x000000 };
 
 export interface LayoutBadgeImageViewProps extends BaseProps<HTMLDivElement>
 {
@@ -37,7 +41,7 @@ export const LayoutBadgeImageView: FC<LayoutBadgeImageViewProps> = props =>
 
         if(imageElement)
         {
-            newStyle.backgroundImage = `url(${ (isGroup) ? imageElement.src : GetConfiguration<string>('badge.asset.url').replace('%badgename%', badgeCode.toString())})`;
+            newStyle.backgroundImage = `url(${ (isGroup) ? imageElement.src : GetConfiguration<string>('badge.asset.url').replace('%badgename%', badgeCode.toString()) })`;
             newStyle.width = imageElement.width;
             newStyle.height = imageElement.height;
 
@@ -55,7 +59,7 @@ export const LayoutBadgeImageView: FC<LayoutBadgeImageViewProps> = props =>
         if(Object.keys(style).length) newStyle = { ...newStyle, ...style };
 
         return newStyle;
-    }, [ imageElement, scale, style ]);
+    }, [ badgeCode, imageElement, isGroup, scale, style ]);
 
     useEffect(() =>
     {
@@ -93,10 +97,10 @@ export const LayoutBadgeImageView: FC<LayoutBadgeImageViewProps> = props =>
     return (
         <Base classNames={ getClassNames } style={ getStyle } { ...rest }>
             { (showInfo && GetConfiguration<boolean>('badge.descriptions.enabled', true)) &&
-                <Base className="badge-information text-black py-1 px-2 small">
-                    <div className="fw-bold mb-1">{ isGroup ? customTitle : LocalizeBadgeName(badgeCode) }</div>
-                    <div>{ isGroup ? LocalizeText('group.badgepopup.body') : LocalizeBadgeDescription(badgeCode) }</div>
-                </Base> }
+                <HabboNineSlice className="badge-information" skin="white">
+                    <TruffleTextView className="badge-information-title" format={ BADGE_TITLE_FORMAT } width={ BADGE_DETAILS_TEXT_WIDTH } wordWrap={ true } text={ isGroup ? customTitle : LocalizeBadgeName(badgeCode) } />
+                    <TruffleTextView className="badge-information-description" format={ VOLTER_REGULAR_MODIFIED } width={ BADGE_DETAILS_TEXT_WIDTH } wordWrap={ true } text={ isGroup ? LocalizeText('group.badgepopup.body') : LocalizeBadgeDescription(badgeCode) } />
+                </HabboNineSlice> }
             { children }
         </Base>
     );

@@ -2,9 +2,8 @@ import { PetRespectComposer, PetType, RoomObjectCategory, RoomObjectType, RoomOb
 import { FC, useEffect, useMemo, useState } from 'react';
 import { AvatarInfoPet, CreateLinkEvent, GetConfiguration, GetOwnRoomObject, LocalizeText, SendMessageComposer } from '../../../../../api';
 import { useRoom, useSessionInfo } from '../../../../../hooks';
-import { ContextMenuHeaderView } from '../../context-menu/ContextMenuHeaderView';
-import { ContextMenuListItemView } from '../../context-menu/ContextMenuListItemView';
-import { ContextMenuView } from '../../context-menu/ContextMenuView';
+import { ContextMenuWidgetView as OwnPetMenuLayout } from '../layouts/ContextMenuWidgetViewOwnPet';
+import { XmlContextMenuView, xmlMenuListHeight, xmlMenuVisibility } from './XmlContextMenuView';
 
 interface AvatarInfoWidgetOwnPetViewProps
 {
@@ -12,10 +11,11 @@ interface AvatarInfoWidgetOwnPetViewProps
     onClose: () => void;
 }
 
-const MODE_NORMAL: number = 0;
-const MODE_SADDLED_UP: number = 1;
-const MODE_RIDING: number = 2;
-const MODE_MONSTER_PLANT: number = 3;
+const MODE_NORMAL = 0;
+const MODE_SADDLED_UP = 1;
+const MODE_RIDING = 2;
+const MODE_MONSTER_PLANT = 3;
+const ACTIONS = [ 'breed', 'buy_saddle', 'compost', 'dismount', 'give_light', 'give_water', 'harvest', 'more', 'mount', 'pass_handitem', 'pick_up', 'respect', 'revive', 'saddle_off', 'toggle_breeding_permission', 'toggle_riding_permission', 'train', 'treat', 'wired_inspect' ] as const;
 
 export const AvatarInfoWidgetOwnPetView: FC<AvatarInfoWidgetOwnPetViewProps> = props =>
 {
@@ -23,198 +23,61 @@ export const AvatarInfoWidgetOwnPetView: FC<AvatarInfoWidgetOwnPetViewProps> = p
     const [ mode, setMode ] = useState(MODE_NORMAL);
     const { roomSession = null } = useRoom();
     const { petRespectRemaining = 0, respectPet = null } = useSessionInfo();
-
     const canGiveHandItem = useMemo(() =>
     {
-        let flag = false;
-
-        const roomObject = GetOwnRoomObject();
-
-        if(roomObject)
-        {
-            const carryId = roomObject.model.getValue<number>(RoomObjectVariable.FIGURE_CARRY_OBJECT);
-
-            if((carryId > 0) && (carryId < 999999)) flag = true;
-        }
-
-        return flag;
+        const carryId = GetOwnRoomObject()?.model.getValue<number>(RoomObjectVariable.FIGURE_CARRY_OBJECT) || 0;
+        return carryId > 0 && carryId < 999999;
     }, []);
-
     const processAction = (name: string) =>
     {
         let hideMenu = true;
-
-        if(name)
+        switch(name)
         {
-            switch(name)
-            {
-                case 'respect':
-                    respectPet(avatarInfo.id);
-
-                    if((petRespectRemaining - 1) >= 1) hideMenu = false;
-                    break;
-                case 'treat':
-                    SendMessageComposer(new PetRespectComposer(avatarInfo.id));
-                    break;
-                case 'pass_handitem':
-                    SendMessageComposer(new RoomUnitGiveHandItemPetComposer(avatarInfo.id));
-                    break;
-                case 'train':
-                    roomSession.requestPetCommands(avatarInfo.id);
-                    break;
-                case 'pick_up':
-                    roomSession.pickupPet(avatarInfo.id);
-                    break;
-                case 'mount':
-                    roomSession.mountPet(avatarInfo.id);
-                    break;
-                case 'toggle_riding_permission':
-                    roomSession.togglePetRiding(avatarInfo.id);
-                    break;
-                case 'toggle_breeding_permission':
-                    roomSession.togglePetBreeding(avatarInfo.id);
-                    break;
-                case 'dismount':
-                    roomSession.dismountPet(avatarInfo.id);
-                    break;
-                case 'saddle_off':
-                    roomSession.removePetSaddle(avatarInfo.id);
-                    break;
-                case 'breed':
-                    if(mode === MODE_NORMAL)
-                    {
-                    // _local_7 = RoomWidgetPetCommandMessage._Str_16282;
-                    // _local_8 = ("pet.command." + _local_7);
-                    // _local_9 = _Str_2268.catalog.localization.getLocalization(_local_8);
-                    // _local_4 = new RoomWidgetPetCommandMessage(RoomWidgetPetCommandMessage.RWPCM_PET_COMMAND, this._Str_594.id, ((this._Str_594.name + " ") + _local_9));
-                    }
-
-                    else if(mode === MODE_MONSTER_PLANT)
-                    {
-                        // messageType = RoomWidgetUserActionMessage.REQUEST_BREED_PET;
-                    }
-                    break;
-                case 'harvest':
-                    roomSession.harvestPet(avatarInfo.id);
-                    break;
-                case 'revive':
-                    //
-                    break;
-                case 'compost':
-                    roomSession.compostPlant(avatarInfo.id);
-                    break;
-                case 'buy_saddle':
-                    CreateLinkEvent('catalog/open/' + GetConfiguration('catalog.links')['pets.buy_saddle']);
-                    break;
-            }
+            case 'respect': respectPet(avatarInfo.id); if(petRespectRemaining > 1) hideMenu = false; break;
+            case 'treat': SendMessageComposer(new PetRespectComposer(avatarInfo.id)); break;
+            case 'pass_handitem': SendMessageComposer(new RoomUnitGiveHandItemPetComposer(avatarInfo.id)); break;
+            case 'train': roomSession.requestPetCommands(avatarInfo.id); break;
+            case 'pick_up': roomSession.pickupPet(avatarInfo.id); break;
+            case 'mount': roomSession.mountPet(avatarInfo.id); break;
+            case 'toggle_riding_permission': roomSession.togglePetRiding(avatarInfo.id); break;
+            case 'toggle_breeding_permission': roomSession.togglePetBreeding(avatarInfo.id); break;
+            case 'dismount': roomSession.dismountPet(avatarInfo.id); break;
+            case 'saddle_off': roomSession.removePetSaddle(avatarInfo.id); break;
+            case 'harvest': roomSession.harvestPet(avatarInfo.id); break;
+            case 'compost': roomSession.compostPlant(avatarInfo.id); break;
+            case 'buy_saddle': CreateLinkEvent('catalog/open/' + GetConfiguration('catalog.links')['pets.buy_saddle']); break;
+            case 'breed': case 'revive': break;
+            default: hideMenu = false;
         }
-
         if(hideMenu) onClose();
-    }
+    };
 
     useEffect(() =>
     {
-        setMode(prevValue =>
-        {
-            if(avatarInfo.petType === PetType.MONSTERPLANT) return MODE_MONSTER_PLANT;
-            else if(avatarInfo.saddle && !avatarInfo.rider) return MODE_SADDLED_UP;
-            else if(avatarInfo.rider) return MODE_RIDING;
-
-            return MODE_NORMAL;
-        });
+        if(avatarInfo.petType === PetType.MONSTERPLANT) setMode(MODE_MONSTER_PLANT);
+        else if(avatarInfo.saddle && !avatarInfo.rider) setMode(MODE_SADDLED_UP);
+        else if(avatarInfo.rider) setMode(MODE_RIDING);
+        else setMode(MODE_NORMAL);
     }, [ avatarInfo ]);
 
-    return (
-        <ContextMenuView objectId={ avatarInfo.roomIndex } category={ RoomObjectCategory.UNIT } userType={ RoomObjectType.PET } onClose={ onClose } collapsable={ true }>
-            <ContextMenuHeaderView>
-                { avatarInfo.name }
-            </ContextMenuHeaderView>
-            { (mode === MODE_NORMAL) &&
-                <>
-                    { (petRespectRemaining > 0) &&
-                        <ContextMenuListItemView onClick={ event => processAction('respect') }>
-                            { LocalizeText('infostand.button.petrespect', [ 'count' ], [ petRespectRemaining.toString() ]) }
-                        </ContextMenuListItemView> }
-                    <ContextMenuListItemView onClick={ event => processAction('train') }>
-                        { LocalizeText('infostand.button.train') }
-                    </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('pick_up') }>
-                        { LocalizeText('infostand.button.pickup') }
-                    </ContextMenuListItemView>
-                    { (avatarInfo.petType === PetType.HORSE) &&
-                        <ContextMenuListItemView onClick={ event => processAction('buy_saddle') }>
-                            { LocalizeText('infostand.button.buy_saddle') }
-                        </ContextMenuListItemView> }
-                    { ([ PetType.BEAR, PetType.TERRIER, PetType.CAT, PetType.DOG, PetType.PIG ].indexOf(avatarInfo.petType) > -1) &&
-                        <ContextMenuListItemView onClick={ event => processAction('breed') }>
-                            { LocalizeText('infostand.button.breed') }
-                        </ContextMenuListItemView> }
-                </> }
-            { (mode === MODE_SADDLED_UP) &&
-                <>
-                    <ContextMenuListItemView onClick={ event => processAction('mount') }>
-                        { LocalizeText('infostand.button.mount') }
-                    </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('toggle_riding_permission') } gap={ 1 }>
-                        <input type="checkbox" checked={ !!avatarInfo.publiclyRideable } readOnly={ true } />
-                        { LocalizeText('infostand.button.toggle_riding_permission') }
-                    </ContextMenuListItemView>
-                    { (petRespectRemaining > 0) &&
-                        <ContextMenuListItemView onClick={ event => processAction('respect') }>
-                            { LocalizeText('infostand.button.petrespect', [ 'count' ], [ petRespectRemaining.toString() ]) }
-                        </ContextMenuListItemView> }
-                    <ContextMenuListItemView onClick={ event => processAction('train') }>
-                        { LocalizeText('infostand.button.train') }
-                    </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('pick_up') }>
-                        { LocalizeText('infostand.button.pickup') }
-                    </ContextMenuListItemView>
-                    <ContextMenuListItemView onClick={ event => processAction('saddle_off') }>
-                        { LocalizeText('infostand.button.saddleoff') }
-                    </ContextMenuListItemView>
-                </> }
-            { (mode === MODE_RIDING) &&
-                <>
-                    <ContextMenuListItemView onClick={ event => processAction('dismount') }>
-                        { LocalizeText('infostand.button.dismount') }
-                    </ContextMenuListItemView>
-                    { (petRespectRemaining > 0) &&
-                        <ContextMenuListItemView onClick={ event => processAction('respect') }>
-                            { LocalizeText('infostand.button.petrespect', [ 'count' ], [ petRespectRemaining.toString() ]) }
-                        </ContextMenuListItemView> }
-                </> }
-            { (mode === MODE_MONSTER_PLANT) &&
-                <>
-                    <ContextMenuListItemView onClick={ event => processAction('pick_up') }>
-                        { LocalizeText('infostand.button.pickup') }
-                    </ContextMenuListItemView>
-                    { avatarInfo.dead &&
-                        <ContextMenuListItemView onClick={ event => processAction('revive') }>
-                            { LocalizeText('infostand.button.revive') }
-                        </ContextMenuListItemView> }
-                    { roomSession.isRoomOwner &&
-                        <ContextMenuListItemView onClick={ event => processAction('compost') }>
-                            { LocalizeText('infostand.button.compost') }
-                        </ContextMenuListItemView> }
-                    { !avatarInfo.dead && ((avatarInfo.energy / avatarInfo.maximumEnergy) < 0.98) &&
-                        <ContextMenuListItemView onClick={ event => processAction('treat') }>
-                            { LocalizeText('infostand.button.pettreat') }
-                        </ContextMenuListItemView> }
-                    { !avatarInfo.dead && (avatarInfo.level === avatarInfo.maximumLevel) && avatarInfo.breedable &&
-                        <>
-                            <ContextMenuListItemView onClick={ event => processAction('toggle_breeding_permission') } gap={ 1 }>
-                                <input type="checkbox" checked={ avatarInfo.publiclyBreedable } readOnly={ true } />
-                                { LocalizeText('infostand.button.toggle_breeding_permission') }
-                            </ContextMenuListItemView>
-                            <ContextMenuListItemView onClick={ event => processAction('breed') }>
-                                { LocalizeText('infostand.button.breed') }
-                            </ContextMenuListItemView>
-                        </> }
-                </> }
-            { canGiveHandItem &&
-                <ContextMenuListItemView onClick={ event => processAction('pass_hand_item') }>
-                    { LocalizeText('infostand.button.pass_hand_item') }
-                </ContextMenuListItemView> }
-        </ContextMenuView>
-    );
-}
+    let visible: string[] = [];
+    if(mode === MODE_NORMAL) visible = [ ...(petRespectRemaining > 0 ? [ 'respect' ] : []), 'train', 'pick_up', ...(avatarInfo.petType === PetType.HORSE ? [ 'buy_saddle' ] : []), ...([ PetType.BEAR, PetType.TERRIER, PetType.CAT, PetType.DOG, PetType.PIG ].includes(avatarInfo.petType) ? [ 'breed' ] : []) ];
+    else if(mode === MODE_SADDLED_UP) visible = [ 'mount', 'toggle_riding_permission', ...(petRespectRemaining > 0 ? [ 'respect' ] : []), 'train', 'pick_up', 'saddle_off' ];
+    else if(mode === MODE_RIDING) visible = [ 'dismount', ...(petRespectRemaining > 0 ? [ 'respect' ] : []) ];
+    else if(mode === MODE_MONSTER_PLANT) visible = [ 'pick_up', ...(avatarInfo.dead ? [ 'revive' ] : []), ...(avatarInfo.dead && roomSession.isRoomOwner ? [ 'compost' ] : []), ...(!avatarInfo.dead ? [ 'treat' ] : []), ...(!avatarInfo.dead && avatarInfo.level === avatarInfo.maximumLevel && avatarInfo.breedable ? [ 'toggle_breeding_permission', 'breed' ] : []) ];
+    if(canGiveHandItem) visible.push('pass_handitem');
+
+    return <XmlContextMenuView
+        objectId={ avatarInfo.roomIndex }
+        category={ RoomObjectCategory.UNIT }
+        userType={ RoomObjectType.PET }
+        width={ 115 }
+        listHeight={ xmlMenuListHeight(...visible.map(name => name === 'toggle_riding_permission' || name === 'toggle_breeding_permission' ? 40 : 26)) }
+        layout={ OwnPetMenuLayout }
+        visibility={ xmlMenuVisibility(ACTIONS, visible) }
+        captions={ { name: avatarInfo.name, respect: LocalizeText('infostand.button.petrespect', [ 'count' ], [ petRespectRemaining.toString() ]) } }
+        enabled={ { treat: avatarInfo.energy / avatarInfo.maximumEnergy < .98 } }
+        selected={ { toggle_riding_permission_checkbox: !!avatarInfo.publiclyRideable, toggle_breeding_permission_checkbox: !!avatarInfo.publiclyBreedable } }
+        onAction={ processAction }
+        onClose={ onClose } />;
+};

@@ -1,336 +1,225 @@
-.nitro-avatar-editor-spritesheet {
-    background: url('@/assets/images/avatareditor/avatar-editor-spritesheet.png') transparent no-repeat;
+.nitro-avatar-editor,
+.avatar-editor-name-change {
+    image-rendering: pixelated;
+    user-select: none;
+}
 
-    &.arrow-left-icon {
-        width: 28px;
-        height: 21px;
-        background-position: -226px -131px;
-    }
-    
-    &.arrow-right-icon {
-        width: 28px;
-        height: 21px;
-        background-position: -226px -162px;
-    }
-    
-    &.ca-icon {
-        width: 25px;
-        height: 25px;
-        background-position: -226px -61px;
-
-        &.selected {
-            width: 25px;
-            height: 25px;
-            background-position: -226px -96px;
-        }
-    }
-    
-    &.cc-icon {
-        width: 31px;
-        height: 29px;
-        background-position: -145px -5px;
-
-        &.selected {
-            width: 31px;
-            height: 29px;
-            background-position: -145px -44px;
-        }
-    }
-    
-    &.ch-icon {
-        width: 29px;
-        height: 24px;
-        background-position: -186px -39px;
-
-        &.selected {
-            width: 29px;
-            height: 24px;
-            background-position: -186px -73px;
-        }
-    }
-    
-    &.clear-icon {
-        width: 27px;
-        height: 27px;
-        background-position: -145px -157px;
-    }
-    
-    &.cp-icon {
-        width: 30px;
-        height: 24px;
-        background-position: -145px -264px;
-
-        &.selected {
-            width: 30px;
-            height: 24px;
-            background-position: -186px -5px;
-        }
-    }
-
-    
-    &.ea-icon {
-        width: 35px;
-        height: 16px;
-        background-position: -226px -193px;
-
-        &.selected {
-            width: 35px;
-            height: 16px;
-            background-position: -226px -219px;
-        }
-    }
-    
-    &.fa-icon {
-        width: 27px;
-        height: 20px;
-        background-position: -186px -137px;
-
-        &.selected {
-            width: 27px;
-            height: 20px;
-            background-position: -186px -107px;
-        }
-    }
-    
-    &.female-icon {
-        width: 18px;
-        height: 27px;
-        background-position: -186px -202px;
-
-        &.selected {
-            width: 18px;
-            height: 27px;
-            background-position: -186px -239px;
-        }
-    }
-    
-    &.ha-icon {
-        width: 25px;
-        height: 22px;
-        background-position: -226px -245px;
-
-        &.selected {
-            width: 25px;
-            height: 22px;
-            background-position: -226px -277px;
-        }
-    }
-    
-    &.he-icon {
-        width: 31px;
-        height: 27px;
-        background-position: -145px -83px;
-
-        &.selected {
-            width: 31px;
-            height: 27px;
-            background-position: -145px -120px;
-        }
-    }
-    
-    &.hr-icon {
-        width: 29px;
-        height: 25px;
-        background-position: -145px -194px;
-
-        &.selected {
-            width: 29px;
-            height: 25px;
-            background-position: -145px -229px;
-        }
-    }
-    
-    &.lg-icon {
-        width: 19px;
-        height: 20px;
-        background-position: -303px -45px;
-
-        &.selected {
-            width: 19px;
-            height: 20px;
-            background-position: -303px -75px;
-        }
-    }
-
-    &.loading-icon {
-        width: 21px;
-        height: 25px;
-        background-position: -186px -167px;
-    }
-    
-
-    &.male-icon {
-        width: 21px;
-        height: 21px;
-        background-position: -186px -276px;
-
-        &.selected {
-            width: 21px;
-            height: 21px;
-            background-position: -272px -5px;
-        }
-    }
-    
-
-    &.sellable-icon {
-        width: 17px;
-        height: 15px;
-        background-position: -303px -105px;
-    }
-    
-
-    &.sh-icon {
-        width: 37px;
-        height: 10px;
-        background-position: -303px -5px;
-
-        &.selected {
-            width: 37px;
-            height: 10px;
-            background-position: -303px -25px;
-        }
-    }
-    
-
-    &.spotlight-icon {
-        width: 130px;
-        height: 305px;
-        background-position: -5px -5px;
-    }
-    
-
-    &.wa-icon {
-        width: 36px;
-        height: 18px;
-        background-position: -226px -5px;
-
-        &.selected {
-            width: 36px;
-            height: 18px;
-            background-position: -226px -33px;
-        }
+.avatar-editor-frame {
+    .habbo-layout-node-container[data-habbo-node-name='maincontent'] {
+        overflow: visible;
     }
 }
 
-.nitro-avatar-editor-wardrobe-figure-preview {
-    background-color: $pale-sky;
+.avatar-editor-content {
+    .habbo-layout-node-region,
+    .habbo-layout-node-tab_container_button,
+    .habbo-layout-node-button {
+        cursor: pointer;
+    }
+
+    [data-habbo-node-name='wardrobe_icon'] {
+        pointer-events: none;
+    }
+}
+
+.avatar-editor-category-icon,
+.avatar-editor-xml-bitmap {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.avatar-editor-avatar-preview {
+    display: block;
+    width: 125px;
+    height: 210px;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+.avatar-editor-xml-grid {
+    display: grid;
+    width: 100%;
+    min-height: 0;
+    align-content: start;
     overflow: hidden;
-    z-index: 1;
+}
 
-    .avatar-image {
-        position: absolute;
-        bottom: -15px;
-        margin: 0 auto;
-        z-index: 4;
-    }
+.avatar-editor-xml-parts-grid {
+    grid-template-columns: repeat(auto-fill, 50px);
+    grid-auto-rows: 50px;
+    gap: 0;
+}
 
-    .avatar-shadow {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 25px;
-        width: 40px;
-        height: 20px;
-        margin: 0 auto;
-        border-radius: 100%;
-        background-color: rgba(0, 0, 0, 0.20);
-        z-index: 2;
-    }
+.avatar-editor-xml-palette-grid {
+    grid-template-columns: repeat(auto-fill, 15px);
+    grid-auto-rows: 23px;
+    gap: 0;
+}
 
-    &:after {
-        position: absolute;
-        content: '';
-        top: 75%;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        border-radius: 50%;
-        background-color: $pale-sky;
-        box-shadow: 0 0 8px 2px rgba($white,.6);
-        transform: scale(2);
-    }
+.avatar-editor-xml-thumb {
+    position: relative;
+    width: 50px;
+    height: 50px;
+}
 
-    .button-container {
-        position: absolute;
-        bottom: 0;
-        z-index: 5;
+.avatar-editor-xml-palette {
+    position: relative;
+    width: 15px;
+    height: 23px;
+}
+
+.avatar-editor-xml-part-image {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    max-width: 50px;
+    max-height: 50px;
+    transform: translate(-50%, -50%);
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+.avatar-editor-hotlooks-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 35px);
+    grid-auto-rows: 60px;
+    gap: 7px;
+    width: 100%;
+    height: auto;
+    align-content: start;
+    overflow: hidden;
+}
+
+.avatar-editor-hotlook {
+    position: relative;
+    width: 35px;
+    height: 60px;
+
+    canvas {
+        display: block;
+        image-rendering: pixelated;
+        pointer-events: none;
     }
 }
 
-.nitro-avatar-editor {
-    width: $avatar-editor-width;
-    height: $avatar-editor-height;
+.avatar-editor-avatar-smooth {
+    image-rendering: auto !important;
+}
 
-    .category-item {
-        height: 40px;
+.avatar-editor-xml-wardrobe {
+    position: absolute;
+    inset: 0;
+
+    .habbo-layout-node-itemlist_horizontal[data-habbo-node-name='slots_columns_list'] {
+        overflow: visible;
     }
 
-    .figure-preview-container {
-        position: relative;
-        height: 100%;
-        background-color: $pale-sky;
-        overflow: hidden;
-        z-index: 1;
+    .habbo-layout-node-container[data-habbo-node-name='main_container'],
+    .habbo-layout-node-itemlist_horizontal[data-habbo-node-name='header'],
+    .habbo-layout-slot {
+        overflow: visible;
+    }
 
-        .arrow-container {
-            position: absolute;
-            width: 100%;
-            margin: 0 auto;
-            padding: 0 10px;
+    // WardrobeView leaves the localized title and HC icon in a centered,
+    // resize-on-update horizontal list. Let their rendered canvases provide
+    // the live item widths so localization cannot leave the authored 158px
+    // title placeholder pinned to the left.
+    .habbo-layout-node-itemlist_horizontal[data-habbo-node-name='header'] {
+        left: 0 !important;
+        width: 168px !important;
+
+        > .habbo-layout-node-children {
+            position: relative;
+            inset: 0;
             display: flex;
-            justify-content: space-between;
-            bottom: 12px;
-            z-index: 5;
-    
-            .icon {
-                cursor: pointer;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            height: 23px;
+
+            > .habbo-layout-node-text,
+            > .habbo-layout-node-icon {
+                position: relative !important;
+                top: auto !important;
+                left: auto !important;
+            }
+
+            > .habbo-layout-node-text {
+                width: auto !important;
+
+                > .habbo-layout-node-caption {
+                    position: relative;
+                    inset: auto;
+                    width: max-content;
+                    overflow: visible;
+                }
+            }
+
+            > .habbo-layout-node-icon {
+                flex: 0 0 18px;
             }
         }
-
-        .avatar-image {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 50px;
-            margin: 0 auto;
-            z-index: 4;
-        }
-
-        .avatar-spotlight {
-            position: absolute;
-            top: -10px;
-            left: 0;
-            right: 0;
-            margin: 0 auto;
-            opacity: 0.3;
-            pointer-events: none;
-            z-index: 3;
-        }
-
-        .avatar-shadow {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 15px;
-            width: 70px;
-            height: 30px;
-            margin: 0 auto;
-            border-radius: 100%;
-            background-color: rgba(0, 0, 0, 0.20);
-            z-index: 2;
-        }
-
-        &:after {
-            position: absolute;
-            content: '';
-            top: 75%;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            border-radius: 50%;
-            background-color: $pale-sky;
-            box-shadow: 0 0 8px 2px rgba($white,.6);
-            transform: scale(2);
-        }
     }
+
+}
+
+.avatar-editor-xml-wardrobe-columns {
+    display: flex;
+    gap: 4px;
+    width: max-content;
+    padding-top: 3px;
+}
+
+.avatar-editor-xml-wardrobe-column {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 64px;
+}
+
+.avatar-editor-xml-wardrobe-slot {
+    width: 56px;
+    height: 56px;
+    flex: 0 0 56px;
+
+    canvas {
+        display: block;
+        image-rendering: pixelated;
+        pointer-events: none;
+    }
+}
+
+.avatar-editor-name-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 1px 3px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #000;
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    line-height: 18px;
+}
+
+.avatar-editor-name-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 5px;
+    width: 100%;
+    overflow: visible;
+}
+
+.avatar-editor-name-suggestion {
+    position: relative;
+    height: 16px;
+    flex: 0 0 auto;
+    cursor: pointer;
 }
