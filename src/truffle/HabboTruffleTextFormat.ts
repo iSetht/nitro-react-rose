@@ -1,4 +1,5 @@
 import { HABBO_STYLES } from 'truffle-text';
+import { TRUFFLE_UNICODE_FALLBACKS } from './NitroTruffle';
 
 type TruffleTextFormat = string | Record<string, unknown>;
 
@@ -10,6 +11,16 @@ interface HabboXmlTextRenderingOverrides
 
 const isVolterFormat = (format: Record<string, unknown>) =>
     (format.fontFamily === 'Volter') || (format.fontFamily === 'Volter Bold');
+
+const applyUnicodeFallbacks = (format: Record<string, unknown>) =>
+{
+    if((format.fontFallbacks !== undefined) || (format.fontFallback !== undefined)) return format;
+
+    return {
+        ...format,
+        fontFallbacks: [ ...TRUFFLE_UNICODE_FALLBACKS ]
+    };
+};
 
 /**
  * Flash TextController/TextFieldCache defaults embedded Volter XML fields to
@@ -36,7 +47,7 @@ export const resolveHabboXmlTextStyle = (style: TruffleTextFormat): TruffleTextF
 {
     if(typeof style !== 'string')
     {
-        return applyHabboXmlTextRendering(style, {
+        return applyHabboXmlTextRendering(applyUnicodeFallbacks(style), {
             antiAliasType: style.antiAliasType as string,
             gridFitType: style.gridFitType as string
         });
@@ -44,5 +55,5 @@ export const resolveHabboXmlTextStyle = (style: TruffleTextFormat): TruffleTextF
 
     const format = HABBO_STYLES[style];
 
-    return format ? applyHabboXmlTextRendering({ ...format }) : style;
+    return format ? applyHabboXmlTextRendering(applyUnicodeFallbacks({ ...format })) : style;
 };

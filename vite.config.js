@@ -69,6 +69,11 @@ const cloveAssetBridge = () => ({
 
 export default defineConfig(({ command }) => ({
     base: command === 'serve' ? '/' : './',
+    optimizeDeps: {
+        esbuildOptions: {
+            target: 'esnext'
+        }
+    },
     plugins: [ react(), cloveAssetBridge() ],
     resolve: {
         alias: {
@@ -78,18 +83,23 @@ export default defineConfig(({ command }) => ({
         }
     },
     build: {
+        target: 'esnext',
         assetsInlineLimit: 102400,
         rollupOptions: {
             output: {
                 assetFileNames: 'src/assets/[name].[ext]',
                 manualChunks: id =>
                 {
-                    if(id.includes('node_modules'))
-                    {
-                        if(id.includes('@nitrots/nitro-renderer')) return 'nitro-renderer';
+                    const normalizedId = id.replaceAll('\\', '/');
 
+                    if(normalizedId.endsWith('/@zkl2333/freetype-wasm/dist/freetype.mjs'))
+                        return 'freetype-runtime';
+
+                    if(id.includes('@nitrots/nitro-renderer'))
+                        return 'nitro-renderer';
+
+                    if(id.includes('node_modules'))
                         return 'vendor';
-                    }
                 }
             }
         }

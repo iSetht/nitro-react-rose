@@ -22,6 +22,7 @@ interface RenderedSegment
 {
     buffer: TruffleBuffer;
     x: number;
+    y: number;
 }
 
 interface RenderedLine
@@ -166,7 +167,7 @@ export const TruffleChatText: FC<TruffleChatTextProps> = props =>
             if((index === 0) && nameText)
             {
                 const buffer = truffle.renderToBuffer(nameText, resolvedNameStyle, nameColor === undefined ? {} : { color: nameColor });
-                segments.push({ buffer, x: 0 });
+                segments.push({ buffer, x: 0, y: 0 });
                 lineHeight = Math.max(lineHeight, truffle.measure(nameText, resolvedNameStyle).textHeight);
                 bufferHeight = Math.max(bufferHeight, buffer.height);
                 canvasWidth = Math.max(canvasWidth, buffer.width);
@@ -176,10 +177,15 @@ export const TruffleChatText: FC<TruffleChatTextProps> = props =>
             {
                 const x = ((index === 0) && nameText) ? Math.round(nameWidth) : 0;
                 const buffer = truffle.renderToBuffer(messageLine, resolvedMessageStyle, messageColor === undefined ? {} : { color: messageColor });
-                segments.push({ buffer, x });
+                segments.push({ buffer, x, y: 0 });
                 bufferHeight = Math.max(bufferHeight, buffer.height);
                 canvasWidth = Math.max(canvasWidth, x + buffer.width);
             }
+
+            segments.forEach(segment =>
+            {
+                segment.y = Math.max(0, Math.round((bufferHeight - segment.buffer.height) / 2));
+            });
 
             lines.push({ segments, height: lineHeight, y: lineY });
             canvasHeight = Math.max(canvasHeight, lineY + bufferHeight);
@@ -214,7 +220,7 @@ export const TruffleChatText: FC<TruffleChatTextProps> = props =>
         const draw = () =>
         {
             context.clearRect(0, 0, rendered.width, rendered.height);
-            rendered.lines.forEach(line => line.segments.forEach(segment => drawBuffer(context, segment.buffer, segment.x, line.y)));
+            rendered.lines.forEach(line => line.segments.forEach(segment => drawBuffer(context, segment.buffer, segment.x, line.y + segment.y)));
 
             if(showCaret && caretVisible)
             {

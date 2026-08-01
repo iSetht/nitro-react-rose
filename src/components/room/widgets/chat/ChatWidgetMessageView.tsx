@@ -2,7 +2,7 @@ import { RoomChatSettings, RoomObjectCategory } from '@nitrots/nitro-renderer';
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { ChatBubbleMessage, GetRoomEngine } from '../../../../api';
 import { useSessionInfo } from '../../../../hooks';
-import { TruffleChatText } from '../../../../truffle';
+import { TRUFFLE_UNICODE_FALLBACKS, TruffleChatText } from '../../../../truffle';
 
 const WHITE_TEXT_BUBBLES = new Set([ 2, 8, 10, 14, 15, 24, 25, 27, 31 ]);
 const HIDDEN_USERNAME_BUBBLES = new Set([ 1, 34 ]);
@@ -53,7 +53,12 @@ export const ChatWidgetMessageView: FC<ChatWidgetMessageViewProps> = props =>
 
         // Sulake PooledChatBubble.createScaledTextFormat() changes the actual
         // TextFormat size; it never display-scales the rendered bitmap.
-        const scaledFormat = (styleName: string) => ({ styleName, size: 12 * chatFontSizeScale, fidelity: 'auto' as const });
+        const scaledFormat = (styleName: string) => ({
+            styleName,
+            size: 12 * chatFontSizeScale,
+            fidelity: 'auto' as const,
+            fontFallbacks: [ ...TRUFFLE_UNICODE_FALLBACKS ]
+        });
 
         return { name: scaledFormat(nameStyle), message: scaledFormat(messageStyle) };
     }, [ chat.type, chatFontSizeScale ]);

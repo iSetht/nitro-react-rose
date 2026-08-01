@@ -1,7 +1,7 @@
 {
  "format": "truffle-dist",
  "version": 1,
- "generated": "2026-07-18T05:58:41.747Z",
+ "generated": "2026-08-01T14:31:44.138Z",
  "raster": {
   "Ubuntu|true|false|24|16777215|advanced|pixel|0|0": {
    "file": "raster/00-ubuntu_true_false_24_16777215_advanced_pixel_0_0.tfc",

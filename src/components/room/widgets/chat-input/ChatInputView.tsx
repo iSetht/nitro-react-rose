@@ -6,6 +6,7 @@ import { getTruffle } from 'truffle-text/react';
 import { ChatMessageTypeEnum, CreateLinkEvent, GetClubMemberLevel, GetConfiguration, GetSessionDataManager, LocalizeText, RoomWidgetUpdateChatInputContentEvent } from '../../../../api';
 import { HabboBitmapView, HabboLayoutRuntimeProvider } from '../../../../common/habbo';
 import { useChatInputWidget, useRoom, useSessionInfo, useUiEvent } from '../../../../hooks';
+import { TRUFFLE_UNICODE_FALLBACKS } from '../../../../truffle';
 import { ChatInputStyleSelectorView } from './ChatInputStyleSelectorView';
 import { ChatinputWindowNewView } from './layouts/ChatinputWindowNewView';
 
@@ -22,6 +23,7 @@ const CHAT_INPUT_TEXT_FORMAT = {
     letterSpacing: 0,
     leading: 0,
     color: 0x000000,
+    fontFallbacks: [ ...TRUFFLE_UNICODE_FALLBACKS ],
     fidelity: 'auto' as const
 };
 
